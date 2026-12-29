@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { PAGES } from '../../lib/site';
+import { getArticles, pathOf } from '../../lib/articles';
+const articles = await getArticles();
+---
+<BaseLayout title="站内搜索｜Hiddify 梯子" description="搜索本站教程、协议名称、术语和 Hiddify 中文报错。" noindex crumbs={[{ label: '搜索' }]}>
+  <div class="wrap narrow">
+    <div class="page-head"><h1>站内搜索</h1><p class="lead">可以搜标题、协议名、别名，或直接粘贴界面上的错误提示。查找在你的浏览器里完成，输入内容不会发送出去（<a href="/privacy/">隐私说明</a>）。</p></div>
+    <noscript><p>搜索框需要浏览器开启 JavaScript。没有开启也不影响阅读，请从下面的“全部页面”里找。</p></noscript>
+    <form id="search" role="search" hidden>
+      <label for="q">关键词</label>
+      <div class="line"><input id="q" type="search" autocomplete="off" maxlength="200" placeholder="例如：无效的 URL" /><button class="btn" type="submit">搜索</button></div>
+    </form>
+    <p id="status" aria-live="polite" class="muted"></p>
+    <ul class="links" id="results"></ul>
+    <section id="all" class="after"><h2>全部页面</h2>
+      <ul class="index">
+        {PAGES.map((p) => <li><a class="go" href={p.path}>{p.h1}</a></li>)}
+        {articles.map((a) => <li><a class="go" href={pathOf(a)}>{a.data.h1}</a></li>)}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+<style>
+  .narrow { max-width: 880px; margin-inline: auto; }
+  form { margin-top: 24px; }
+  form[hidden] { display: none; }
+  label { font-weight: 600; }
+  .line { display: flex; gap: 12px; margin-top: 8px; }
+  input { flex: 1; min-width: 0; min-height: 48px; padding: 8px 12px; font: 400 17px var(--font); border: 1px solid var(--edge); border-radius: var(--r); background: #fff; color: var(--ink); }
+  input:hover { border-color: var(--blue); }
+  #status { margin: 16px 0; min-height: 28px; }
+  .index { columns: 2; list-style: none; padding: 0; }
+  .index li { break-inside: avoid; }
+  .index a { font-weight: 400; }
+  @media (max-width: 560px) { .index { columns: 1; } }
+</style>
+<script>
+  import { find, nearest, prepare } from '../../lib/search.mjs';
+  const LIMIT = 20;
+  const NEAR = 5;
+  const form = document.querySelector<HTMLFormElement>('#search')!;
+  const input = document.querySelector<HTMLInputElement>('#q')!;
+  const status = document.querySelector<HTMLElement>('#status')!;
+  const results = document.querySelector<HTMLElement>('#results')!;
+  const all = document.querySelector<HTMLElement>('#all')!;
+  type Index = ReturnType<typeof prepare>;
+  let index: Promise<Index> | undefined;
+  const load = () => (index ??= fetch('/search-index.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(prepare));
+
+  let run = 0;
+  async function search() {
+    const id = ++run;
+    const raw = input.value.trim();
+    results.replaceChildren();
+    all.hidden = !!raw;
+    if (!raw) { status.textContent = ''; return; }
+    // 只输入“ss://”这样的协议头照常查找；后面带内容就当作链接，提醒不要粘贴
+    if (/:\/\/\S/.test(raw)) { status.textContent = '这看起来像一条链接。订阅链接等同于密码，请不要粘贴到网站里；想知道怎么导入，可以搜“订阅”。'; return; }
+    let entries: Index;
+    try { entries = await load(); } catch { index = undefined; all.hidden = false; status.textContent = '搜索索引没有加载成功，请检查网络后重试，也可以从下面的列表里找。'; return; }
+    if (id !== run) return;
+    const exact = find(entries, raw);
+    const hits = exact.length ? exact : nearest(entries, raw).slice(0, NEAR);
+    status.textContent = !exact.length && hits.length ? `没有完全匹配的内容，下面是最接近的 ${hits.length} 条` : hits.length > LIMIT ? `共 ${hits.length} 条结果，显示最相关的 ${LIMIT} 条。多输入一个词可以缩小范围` : hits.length ? `找到 ${hits.length} 条结果` : `没有找到“${raw}”。换个更短的词试试，例如只输入协议名或报错里的关键字。`;
+    all.hidden = hits.length > 0;
+    results.append(...hits.slice(0, LIMIT).map((e) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = e.p;
+      const b = document.createElement('b');
+      b.textContent = e.s ? `${e.t}（${e.s}）` : e.t;
+      const s = document.createElement('span');
+      s.textContent = e.d;
+      a.append(b, s);
+      li.append(a);
+      return li;
+    }));
+  }
+  form.hidden = false;
+  form.addEventListener('submit', (e) => { e.preventDefault(); search(); });
+  input.addEventListener('input', search);
+  if (input.value) search();
+</script>

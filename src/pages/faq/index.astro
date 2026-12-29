@@ -1,0 +1,14 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import FaqList from '../../components/FaqList.astro';
+import { FAQ_GROUPS } from '../../data/faq';
+import { faqLd, hubFacts } from '../../lib/site';
+---
+<PageLayout path="/faq/" crumb="常见问题" facts={hubFacts} jsonLd={[faqLd(FAQ_GROUPS.flatMap((g) => g.items))]}>
+  <p slot="lead" class="lead">先给答案，再给出处。遇到具体报错，直接去<a href="/troubleshooting/">故障诊断中心</a>更快。</p>
+  <div class="narrow">
+    {FAQ_GROUPS.map((g) => <section aria-label={g.title}><h2>{g.title}</h2><FaqList items={g.items} open /></section>)}
+    <p class="end">没找到答案，可以<a href="/search/">搜索全站</a>、翻翻<a href="/guide/">使用教程</a>，或看看<a href="/glossary/">术语解释</a>。</p>
+  </div>
+</PageLayout>
+<style>.narrow { max-width: 820px; } h2 { font-size: 24px; margin: 48px 0 16px; } .end { margin-top: 48px; }</style>

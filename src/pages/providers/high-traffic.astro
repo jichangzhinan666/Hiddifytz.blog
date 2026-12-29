@@ -1,0 +1,68 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import AffiliateDisclosure from '../../components/AffiliateDisclosure.astro';
+import ProviderName from '../../components/ProviderName.astro';
+import { PROVIDERS, PROVIDER_SOURCES, afterHan, beforeHan, providerFacts } from '../../lib/providers';
+import { isLimited, perGb, refreshLabel, yuan } from '../../lib/pricing.mjs';
+const rows = PROVIDERS.flatMap((p) => p.plans.filter((x) => x.kind === 'cycle' && x.period === 'month' && x.trafficGb! >= 1000 && !isLimited(x)).map((x) => ({ p, x })))
+  .sort((a, b) => b.x.trafficGb! - a.x.trafficGb! || a.x.priceCny - b.x.priceCny);
+const guarded = PROVIDERS.filter((p) => p.linkRule).length;
+/** 倍率只写了一部分套餐：有的没写更高的档位，有的没写流量包 */
+const partial = PROVIDERS.filter((p) => p.multiplier && /初阶|常规|周期/.test(p.multiplier));
+const quote = (list: typeof partial) => list.map((p) => `${beforeHan(p.name)}写明“${p.multiplier}”`).join('，');
+const upperUnknown = partial.filter((p) => /其他档位/.test(p.multiplier!));
+const packUnknown = partial.filter((p) => !upperUnknown.includes(p));
+const cheapest = [...rows].sort((a, b) => perGb(a.x)! - perGb(b.x)!)[0];
+const refill = (rules: string[] | null) => rules?.find((r) => /重置包|复购|加油包|叠加/.test(r)) ?? '未写明，需问客服';
+// 1 Mbps 持续 1 小时 = 3600 ÷ 8 ÷ 1000 = 0.45 GB
+const gb = (mbps: number) => Math.round(mbps * 0.45 * 100) / 100;
+const uses = [{ n: '480p 视频', m: 1.1 }, { n: '720p 视频', m: 2.5 }, { n: '1080p 视频', m: 5 }, { n: '4K 视频', m: 20 }];
+const faq = [
+  { q: '1000 GB 够几个人用？', a: '1080p 按每小时约 2.25 GB 算，1000 GB 能看 440 小时左右，相当于五个人每人每天看将近三小时。实际码率通常更低，会更耐用。' },
+  { q: '看国内网站会占用套餐流量吗？', a: '地区选“中国”以后，国内网站按默认规则直连，不经过服务器，也就不占套餐流量。关掉这条规则，让全部流量走代理，才会一起计入。<a href="/config/routing/">路由规则怎么工作</a>' },
+  { q: '可以用来下载 BT 吗？', a: `${PROVIDERS.length} 家的资料都没有写 BT 和转售规则，我们不能替它们回答。付款前直接问客服，并把答复保存下来。` },
+];
+---
+<PageLayout path="/providers/high-traffic/" crumb="大流量" parent={{ label: '兼容机场', href: '/providers/' }} facts={providerFacts('/providers/high-traffic/')} faq={faq}
+  sources={[...PROVIDER_SOURCES, { title: 'YouTube 帮助中心：系统要求', url: 'https://support.google.com/youtube/answer/78358', checkedAt: '2026-12-27', note: '各清晰度建议的网速，用来估算流量' }]}
+  toc={[['estimate', '估算用量'], ['table', '套餐比较'], ['limits', '四个限制'], ['save', '省流量']]}
+  related={['/config/routing/', '/config/formats/', '/config/subscription/', '/providers/multi-device/']}>
+  <p slot="lead" class="lead">每月 1000 GB 以上的月付套餐有 {rows.length} 个。流量最多的是{afterHan(rows[0].p.name)}（{rows[0].x.trafficGb} GB，{yuan(rows[0].x.priceCny)}/月），每 GB 最便宜的是{afterHan(cheapest.p.name)}（约 ¥{perGb(cheapest.x)}）。多数人用不到这么多，先算用量再选。</p>
+  <div class="own"><AffiliateDisclosure /></div>
+
+  <section class="section" aria-labelledby="estimate"><h2 id="estimate">先估算自己要多少</h2>
+    <p class="lead">码率 1 Mbps 持续一小时约用 0.45 GB。下表用 YouTube 帮助中心建议的网速代入，得到的是<strong>偏高的估算</strong>，实际码率通常更低。</p>
+    <div class="table" tabindex="0" role="region" aria-label="视频流量估算"><table>
+      <thead><tr><th scope="col">用途</th><th scope="col" class="num">按网速</th><th scope="col" class="num">每小时约</th><th scope="col" class="num">每天 2 小时，30 天约</th></tr></thead>
+      <tbody>{uses.map((u) => <tr><th scope="row">{u.n}</th><td class="num">{u.m} Mbps</td><td class="num">{gb(u.m)} GB</td><td class="num">{Math.round(gb(u.m) * 60)} GB</td></tr>)}</tbody>
+    </table></div>
+    <p class="gap">网页和聊天每月通常只有几 GB 到十几 GB。一个人每天看两小时 1080p，按上表约 135 GB，<span class="nb">150～200 GB</span> 的档位就够；全家一起看 4K，或经常下载大文件，才需要考虑 1000 GB 以上。</p>
+  </section>
+
+  <section class="section" aria-labelledby="table"><h2 id="table">1000 GB 以上套餐</h2>
+    <p class="lead">按每月流量从多到少排列，流量相同的便宜者在前。<strong>公平使用、BT 下载和转售限制，{PROVIDERS.length} 家的资料都没有写</strong>，买大档位前要逐项问客服。表中是资料里的原价，实付以结算页为准。</p>
+    <div class="table" tabindex="0" role="region" aria-label="大流量套餐比较"><table>
+      <thead><tr><th scope="col">服务</th><th scope="col">套餐</th><th scope="col" class="num">每月流量</th><th scope="col" class="num">月付</th><th scope="col" class="num">每 GB</th><th scope="col">倍率</th><th scope="col">流量刷新</th><th scope="col">提前用完</th></tr></thead>
+      <tbody>{rows.map(({ p, x }) => <tr><th scope="row"><ProviderName p={p} /></th><td>{x.name}</td><td class="num">{x.trafficGb} GB</td><td class="num">{yuan(x.priceCny)}</td><td class="num">约 ¥{perGb(x)}</td><td>{p.multiplier ?? '未写明'}</td><td>{refreshLabel(x)}</td><td>{refill(p.trafficRules)}</td></tr>)}</tbody>
+    </table></div>
+  </section>
+
+  <section class="section" aria-labelledby="limits"><h2 id="limits">大套餐也有四个限制</h2>
+    <div class="grid-2">
+      <div><h3>剩余流量一般不结转</h3><p>周期套餐大多每月重置流量，上个月剩了一半，下个月就该降一档。上表写了从哪天算起的按表里的算；只写“每月重置”或“每 30 天刷新”的，资料没有说，付款前问客服。</p></div>
+      <div><h3>倍率</h3><p>倍率高于 1 的节点会多扣流量。收录的品牌大多写明 1x，也就是用多少扣多少。{upperUnknown.length > 0 && `${quote(upperUnknown)}，买更高的档位前要问清。`}{packUnknown.length > 0 && `${quote(packUnknown)}，流量包没有写，买之前另外问。`}导入后留意节点名称里有没有“2x”之类的标记。</p></div>
+      <div><h3>“不限速”的含义</h3><p>通常指套餐不设速度上限，不等于随时能跑满带宽。实际速度受线路、时段和你的宽带限制。</p></div>
+      <div><h3>公平使用</h3><p>长时间满速下载、把订阅分给很多人，都可能违反服务条款。{guarded} 家写明订阅链接不要外传；其他限制没写不等于没有，以对方网站上的条款为准。</p></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="save"><h2 id="save">流量不够时先省一省</h2>
+    <ul class="plain">
+      <li>在 Hiddify 里确认“绕过中国的网站”是打开的，国内流量不该占用套餐。做法见<a href="/config/routing/">路由说明</a>。</li>
+      <li>系统更新可以设为直连，路由页里有对应系统的“服务”规则。</li>
+      <li>视频播放器手动选 1080p，不用自动 4K。</li>
+      <li>不要频繁使用代理页的“测速”，它会真实下载数据。</li>
+    </ul>
+  </section>
+</PageLayout>
+<style>.own { margin-top: 24px; } .gap { margin-top: 16px; max-width: 74ch; } .grid-2 p { color: var(--ink-2); margin-top: 8px; }</style>

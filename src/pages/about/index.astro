@@ -1,0 +1,35 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import { SITE } from '../../lib/site';
+import { OWNED, PARTNERS } from '../../lib/providers';
+const owned = OWNED.map((p) => p.name).join('、');
+---
+<PageLayout path="/about/" crumb="关于">
+  <div class="prose narrow">
+    <p>{SITE.name}（hiddifytz.blog）是一个独立的中文教程博客，内容围绕开源客户端 Hiddify。我们<strong>不是</strong> Hiddify 官方网站、官方中文版或授权代理，与 Hiddify 项目没有隶属关系。</p>
+    <h2>我们提供什么</h2>
+    <ul>
+      <li>五个平台的安装与使用教程，以及指向官方渠道的下载入口。</li>
+      <li>订阅格式、分流和连接模式的说明。</li>
+      <li>按界面报错整理的故障排查。</li>
+      <li>第三方订阅服务的套餐资料和适配核实状态。</li>
+    </ul>
+    <h2>我们不提供什么</h2>
+    <ul>
+      <li>本站不直接出售账号、节点或订阅，不代购，也不收取软件费用。</li>
+      <li>不存放安装包，下载按钮都通向应用商店或 Hiddify 官方 GitHub。</li>
+      <li>不处理订阅服务的退款和售后，这些由卖给你订阅的一方负责。</li>
+    </ul>
+    {owned && <Fragment>
+      <h2>站长另外经营的服务</h2>
+      <p>本站收录的{owned}由站长自己经营。它在自己的网站上销售：注册、选套餐和付款都在它的官网完成，售后找它的在线客服或工单，本站不经手。教程不以购买{owned}为前提，你可以使用任何能提供通用订阅的服务。</p>
+    </Fragment>}
+    <h2>谁在写</h2>
+    <p>文章统一署名“{SITE.author}”。我们没有逐台设备实机测试的条件，教程依据官方文档、官方发布页和对应版本的中文界面文本编写，每篇都会标明核实状态。做过实测的内容才会写“实机操作”。</p>
+    <h2>怎样维持运营</h2>
+    <p>收入来自推广佣金：读者通过推广链接购买 {PARTNERS.length} 家合作服务，本站可能得到佣金{owned && `；读者购买${owned}，站长直接受益`}。完整说明见<a href="/disclosure/">推广关系披露</a>。</p>
+    <h2>名称说明</h2>
+    <p>Hiddify 的名称和标识归其权利人所有，本站仅用它来说明教程所讲的软件。本站的标志和示意图为自行制作，没有使用 Hiddify 官方图标；机场页里的品牌标志归各品牌所有，只用来辨认是哪一家。关于资料从哪里来、出错怎样更正，见<a href="/methodology/">资料核实方法</a>；想反馈问题，见<a href="/contact/">联系与纠错</a>；本站收集和不收集什么，见<a href="/privacy/">隐私说明</a>。</p>
+  </div>
+</PageLayout>
+<style>.narrow { max-width: 760px; }</style>

@@ -1,0 +1,169 @@
+{
+  "checkedAt": "2026-12-29",
+  "source": "https://api.github.com/repos/hiddify/hiddify-app/releases",
+  "stable": {
+    "tag": "v5.9.15",
+    "publishedAt": "2026-11-19",
+    "url": "https://github.com/hiddify/hiddify-app/releases/tag/v5.9.15"
+  },
+  "previousStable": [
+    {
+      "tag": "v5.5.5",
+      "publishedAt": "2026-11-04",
+      "url": "https://github.com/hiddify/hiddify-app/releases/tag/v5.5.5"
+    },
+    {
+      "tag": "v4.1.1",
+      "publishedAt": "2026-03-05",
+      "url": "https://github.com/hiddify/hiddify-app/releases/tag/v4.1.1"
+    },
+    {
+      "tag": "v4.0.4",
+      "publishedAt": "2026-02-19",
+      "url": "https://github.com/hiddify/hiddify-app/releases/tag/v4.0.4"
+    }
+  ],
+  "prerelease": [
+    {
+      "tag": "v6.2.2.b3",
+      "publishedAt": "2026-12-28",
+      "url": "https://github.com/hiddify/hiddify-app/releases/tag/v6.2.2.b3"
+    },
+    {
+      "tag": "v6.2.2.b2",
+      "publishedAt": "2026-12-28",
+      "url": "https://github.com/hiddify/hiddify-app/releases/tag/v6.2.2.b2"
+    },
+    {
+      "tag": "v6.2.2.b1",
+      "publishedAt": "2026-12-26",
+      "url": "https://github.com/hiddify/hiddify-app/releases/tag/v6.2.2.b1"
+    },
+    {
+      "tag": "v6.2.1",
+      "publishedAt": "2026-12-23",
+      "url": "https://github.com/hiddify/hiddify-app/releases/tag/v6.2.1"
+    }
+  ],
+  "manager": {
+    "tag": "v14.2.0",
+    "publishedAt": "2026-11-06",
+    "url": "https://github.com/hiddify/Hiddify-Manager/releases/tag/v14.2.0"
+  },
+  "assets": [
+    {
+      "name": "Hiddify-Android-arm64.apk",
+      "sizeMB": 64,
+      "sha256": "d769cc01418df7b3871f4930b57527c00b4bc58ea10522d674b30c35e37f8bd9",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Android-arm64.apk"
+    },
+    {
+      "name": "Hiddify-Android-arm7.apk",
+      "sizeMB": 62,
+      "sha256": "35a6e34def199e956387c043d1238f9fa8d319f32376033cb1befa719ca39929",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Android-arm7.apk"
+    },
+    {
+      "name": "Hiddify-Android-universal.apk",
+      "sizeMB": 179,
+      "sha256": "860f0855a46b218eb5d4c2b940dc2a067ab49857dfa145a6210fc205e063c259",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Android-universal.apk"
+    },
+    {
+      "name": "Hiddify-Android-x86_64.apk",
+      "sizeMB": 67,
+      "sha256": "6935bb716317e7e7de6686b41a3f701fcf2893044dcd2a57933a432ea97f07de",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Android-x86_64.apk"
+    },
+    {
+      "name": "Hiddify-Debian-arm64.deb",
+      "sizeMB": 52,
+      "sha256": "906566864e3017a1dae1639c6087484d98c96c53275836825ae33e213a733bab",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Debian-arm64.deb"
+    },
+    {
+      "name": "Hiddify-Debian-x64.deb",
+      "sizeMB": 55,
+      "sha256": "f90762994b274e0b51c871739f4b6bc8ea7cda3139f897efc49e101fc5c00d77",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Debian-x64.deb"
+    },
+    {
+      "name": "Hiddify-iOS.ipa",
+      "sizeMB": 112,
+      "sha256": "4b65dcf42740134ec3b94aeb8546083ede97583012ce2b6be1923fa895287271",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-iOS.ipa"
+    },
+    {
+      "name": "Hiddify-Linux-arm64.AppImage",
+      "sizeMB": 67,
+      "sha256": "809f1151521d7134660f0ce18f3ca933789321e4b86b3b17c7f2e4b458d91a86",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Linux-arm64.AppImage"
+    },
+    {
+      "name": "Hiddify-Linux-arm64.AppImage.tar.gz",
+      "sizeMB": 66,
+      "sha256": "d7b1e7b2bfc95c3f424c1811032f2147b1591adb2e661d76730d18238f4ea219",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Linux-arm64.AppImage.tar.gz"
+    },
+    {
+      "name": "Hiddify-Linux-x64.AppImage",
+      "sizeMB": 70,
+      "sha256": "07e6565e8479a6789ca6456924a91ce886e7167f83864f0ba20bc328e9b6e4cb",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Linux-x64.AppImage"
+    },
+    {
+      "name": "Hiddify-Linux-x64.AppImage.tar.gz",
+      "sizeMB": 70,
+      "sha256": "f5e60d9eb3189483f4901f6e9a2c4a5099317527213c78b54c8b88bd1c6ab644",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Linux-x64.AppImage.tar.gz"
+    },
+    {
+      "name": "Hiddify-MacOS-Installer.pkg",
+      "sizeMB": 120,
+      "sha256": "66984f8f20b6b44351f903bcc1b568c85cffa312a57edfd0b30056a9aa23fdb0",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-MacOS-Installer.pkg"
+    },
+    {
+      "name": "Hiddify-MacOS.dmg",
+      "sizeMB": 119,
+      "sha256": "5d095a63af1130535f3f2dc50342242df2c2ea5bc153151c8ef79923cc6cbd3f",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-MacOS.dmg"
+    },
+    {
+      "name": "Hiddify-rpm-arm64.rpm",
+      "sizeMB": 62,
+      "sha256": "baa0f2b1b7b0b078b91bd9a215a096496c653d6003d7f56becb0be6084a3c657",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-rpm-arm64.rpm"
+    },
+    {
+      "name": "Hiddify-rpm-x64.rpm",
+      "sizeMB": 65,
+      "sha256": "1886aa0c795581a9eb5cac6e06db8313979a0109fb0a61d9d32c529eb3f883f0",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-rpm-x64.rpm"
+    },
+    {
+      "name": "Hiddify-Windows-Portable-x64.zip",
+      "sizeMB": 67,
+      "sha256": "3b1b15ba141dfc6103a6f0b11c11c845bcb3aad6fb0644376433006a31c9bcef",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Windows-Portable-x64.zip"
+    },
+    {
+      "name": "Hiddify-Windows-Setup-x64.exe",
+      "sizeMB": 49,
+      "sha256": "817bf87f2d0c268f4b5c1169784ac19c5acd60d59a006e928a8c44b685997164",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Windows-Setup-x64.exe"
+    },
+    {
+      "name": "Hiddify-Windows-Setup-x64.Msix",
+      "sizeMB": 68,
+      "sha256": "9a406fd860c1d491d6ea5d6a2acff71b6263a1b7e8db64f874a86340d9ca8902",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/Hiddify-Windows-Setup-x64.Msix"
+    },
+    {
+      "name": "install.sh",
+      "sizeMB": 0,
+      "sha256": "6eb936b0dc2ee1bf0e6bf60e86bb4c759b1b8df8df89d98a4ddb615809b8501e",
+      "url": "https://github.com/hiddify/hiddify-app/releases/download/v5.9.15/install.sh"
+    }
+  ]
+}

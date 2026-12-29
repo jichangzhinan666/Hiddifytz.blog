@@ -1,0 +1,78 @@
+---
+import { Image } from 'astro:assets';
+import '../styles/provider-card.css';
+import { afterHan, beforeHan, logoOf, refundText, CATEGORY_LABEL, COMPAT_LABEL, RELATION_LABEL, hasDetail, type Plan, type Provider } from '../lib/providers';
+import { nodeCountsFit } from '../lib/nodes.mjs';
+import { annualMini, cheapestMonthly, cheapestYearly, maxMonthlyTraffic, perGb, perMonth, perMonthText, refreshLabel, splitNote, yuan, PERIOD_LABEL } from '../lib/pricing.mjs';
+type Props = { p: Provider };
+const { p } = Astro.props;
+const logo = logoOf(p);
+const low = cheapestMonthly(p)!;
+const mini = annualMini(p);
+const max = maxMonthlyTraffic(p)!;
+const year = cheapestYearly(p);
+const own = p.relationship === 'site-owned';
+const alt = [p.englishName, p.aliases].filter((x) => x && x !== p.name).join('、');
+const c = p.compatibility;
+const detail = `/providers/${p.slug}/`;
+const tone = { tested: 'ok', documented: 'info', unknown: 'warn', incompatible: 'err' }[c.status];
+const scope = c.status === 'unknown'
+  ? '平台、版本和格式都没有测试记录'
+  : [c.formats.join('、'), c.platforms.join('、'), c.appVersion && `Hiddify ${c.appVersion}`, c.testDate].filter(Boolean).join('；');
+const terms = (x: Plan) => [x.conditions, x.renewalPolicy, x.kind === 'cycle' && splitNote(p, x)].filter(Boolean).join('；') || '—';
+const movable = p.cautions?.some((x) => /域名/.test(x));
+---
+<article class="card pcard" id={p.slug} data-name={p.name} data-status={c.status} data-cats={p.categories.join(' ')}
+  data-low={low.priceCny} data-year={year ? perMonth(year) : ''} data-traffic={max.trafficGb} data-refund={/^不支持/.test(p.refundPolicy ?? '') ? 'no' : 'ask'} data-pay={p.payment}>
+  <header>
+    {logo ? <Image src={logo} alt={`${p.name} 标志`} width={112} class="plogo" loading="lazy" /> : <span class="plogo text" aria-hidden="true">{p.name.slice(0, 2)}</span>}
+    <div>
+      <h3>{p.name}{alt && <small>{alt}</small>}</h3>
+      <p class="tags">
+        <span class={`badge ${tone}`}>{COMPAT_LABEL[c.status]}</span>
+        <span class={`badge ${own ? 'violet' : 'info'}`}>{RELATION_LABEL[p.relationship]}</span>
+      </p>
+    </div>
+  </header>
+  {own && <p class="note">{beforeHan(p.name)}由本站站长自己经营。这里的介绍不是第三方独立评测，请和其他服务一起比较。</p>}
+  <dl class="key">
+    <div><dt>适用分类</dt><dd>{p.categories.map((k) => CATEGORY_LABEL[k]).join('、') || '没有达到任何一类的条件'}</dd></div>
+    {Astro.url.pathname !== detail && <div><dt>不太适合</dt><dd>{p.notSuitable?.join('；') ?? '资料没有写'}</dd></div>}
+    <div><dt>成立时间</dt><dd>{p.founded ?? '未写明'}</dd></div>
+    <div><dt>最低月付</dt><dd><b>{yuan(low.priceCny)}</b>/月，{low.trafficGb} GB</dd></div>
+    <div><dt>最大月流量档</dt><dd>{max.trafficGb} GB，{yuan(max.priceCny)}/月</dd></div>
+    {mini && <div><dt>年付小包</dt><dd>{perMonthText(mini)}（{yuan(mini.priceCny)}/年），每月 {mini.trafficGb} GB</dd></div>}
+    {year && <div><dt>最低常规年付</dt><dd>{perMonthText(year)}（{yuan(year.priceCny)}/年），每月 {year.trafficGb} GB</dd></div>}
+    <div><dt>倍率与刷新</dt><dd>{p.multiplier ?? '倍率未写明'}；月付档{refreshLabel(low)}</dd></div>
+    <div><dt>设备</dt><dd>{p.deviceRule}{!p.concurrencyLimit && '。没写能否同时在线'}</dd></div>
+    <div><dt>订阅链接</dt><dd>{p.thirdPartyClients ?? '没写能否用第三方客户端'}。{p.subscriptionAccess}{p.linkRule && `。${p.linkRule.split('，')[0]}`}</dd></div>
+    <div><dt>Hiddify 适配</dt><dd>{scope}</dd></div>
+    <div><dt>退款</dt><dd>{refundText(p)}</dd></div>
+    <div><dt>试用</dt><dd>{p.trial ?? '未写明'}</dd></div>
+    {p.promotionCode && <div><dt>优惠码</dt><dd><code>{p.promotionCode}</code> {p.promotionDiscount}，适用：{p.promotionScope}{p.promotionExcludes && `；不适用：${p.promotionExcludes}`}{p.promotionLimit && `；${p.promotionLimit}`}。{p.promotionVerifiedAt ? <><span class="nb">{p.promotionVerifiedAt}</span> 核实</> : '还没有核实'}</dd></div>}
+  </dl>
+  <details class="plans">
+    <summary>全部套餐、线路与客服</summary>
+    <dl class="key">
+      <div><dt>线路与协议</dt><dd>{p.lineType}；{p.protocols.join('、')}（商家说明）</dd></div>
+      <div><dt>节点地区</dt><dd>{p.nodeRegions}{nodeCountsFit(p) && `。${p.nodeCounts}`}{p.nodeHistory && `。资料另有历史记录：${p.nodeHistory}，以客户端显示为准`}{p.planNodes?.map((x) => `。节点不同的套餐，${x}`)}</dd></div>
+      <div><dt>写明的系统</dt><dd>{p.systems}（指对方自己的客户端，不代表 Hiddify）</dd></div>
+      <div><dt>付款方式</dt><dd>{p.payment ?? '未写明'}</dd></div>
+      <div><dt>客服</dt><dd>{p.support ?? '未写明'}{p.supportHours && `；服务时间（商家公布）：${p.supportHours}`}</dd></div>
+      <div><dt>官网</dt><dd>{p.officialUrl ? <a href={p.officialUrl} rel="nofollow noopener" target="_blank">{new URL(p.officialUrl).host}</a> : movable ? '资料没有给出网址，请从下方推广链接进入' : '资料未提供，付款前请自己核对域名'}</dd></div>
+      {p.cautions && <div><dt>商家提醒</dt><dd>{p.cautions.join('；')}</dd></div>}
+      {p.speedClaims && <div><dt>速度说法</dt><dd>{p.speedClaims.join('；')}（商家说明，本站未测）</dd></div>}
+    </dl>
+    <div class="table" tabindex="0" role="region" aria-label={`${beforeHan(p.name)}套餐表`}><table>
+      <thead><tr><th scope="col">套餐</th><th scope="col">周期</th><th scope="col" class="num">实付</th><th scope="col" class="num">折合每月（约）</th><th scope="col" class="num">流量</th><th scope="col" class="num">每 GB（约）</th><th scope="col">刷新</th><th scope="col">条件与续费</th></tr></thead>
+      <tbody>{p.plans.map((x) => <tr><th scope="row">{x.name}</th><td>{PERIOD_LABEL[x.period]}</td><td class="num">{yuan(x.priceCny)}</td><td class="num">{x.periodMonths ? yuan(perMonth(x)!) : '—'}</td><td class="num">{x.trafficGb ? `${x.trafficGb} GB${x.trafficPeriod === 'month' ? '/月' : ''}` : '—'}</td><td class="num">{perGb(x) ? `¥${perGb(x)}` : '—'}</td><td>{refreshLabel(x)}</td><td class={terms(x).length > 12 ? 'long' : undefined}>{terms(x)}</td></tr>)}</tbody>
+    </table></div>
+    {p.longTermDiscount && <p class="muted">长周期：{p.longTermDiscount}{/折|%/.test(p.longTermDiscount) && '。上表价格已含对应周期的折扣'}</p>}
+    {p.trafficRules && <ul class="muted">{p.trafficRules.map((r) => <li>{r}</li>)}</ul>}
+  </details>
+  <footer>
+    {p.affiliateUrl && <a class="btn small promo" href={p.affiliateUrl} rel="sponsored nofollow noopener" target="_blank">前往{afterHan(p.name)}（{own ? '自营，推广' : '推广'}）</a>}
+    {hasDetail(p) && Astro.url.pathname !== detail && <a class="btn small line" href={detail}>适配详情</a>}
+    <p class="muted">来源：{p.planSource}，<span class="nb">{p.planCheckedAt}</span> 核对价格。价格没有折算优惠码，实付以结算页为准。</p>
+  </footer>
+</article>

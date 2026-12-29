@@ -1,0 +1,60 @@
+---
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { SITE, abs } from '../lib/site';
+
+type Props = {
+  title: string; description: string; crumbs?: { label: string; href?: string }[];
+  type?: 'website' | 'article'; noindex?: boolean; jsonLd?: Record<string, unknown>[];
+};
+const { title, description, crumbs = [], type = 'website', noindex = false, jsonLd = [] } = Astro.props;
+const path = Astro.url.pathname;
+const url = abs(path);
+const og = abs(`/og/${path === '/' ? 'home' : path.replace(/^\/|\/$/g, '').replace(/\//g, '-')}.jpg`);
+const org = { '@type': 'Organization', '@id': `${SITE.url}/#publisher`, name: SITE.name, url: `${SITE.url}/`, logo: abs('/icon-512.png') };
+const graph: Record<string, unknown>[] = [org, ...jsonLd];
+if (path === '/') graph.push({ '@type': 'WebSite', '@id': `${SITE.url}/#website`, name: SITE.name, url: `${SITE.url}/`, description: SITE.tagline, inLanguage: 'zh-CN', publisher: { '@id': org['@id'] } });
+if (crumbs.length) graph.push({
+  '@type': 'BreadcrumbList',
+  itemListElement: [{ label: '首页', href: '/' }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: c.href ? abs(c.href) : url })),
+});
+const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex,follow" /> : <link rel="canonical" href={url} />}
+    {SITE.bingVerification && path === '/' && <meta name="msvalidate.01" content={SITE.bingVerification} />}
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    {!noindex && <meta property="og:image" content={og} />}
+    {!noindex && <meta property="og:image:width" content="1200" />}
+    {!noindex && <meta property="og:image:height" content="630" />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#081328" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <slot name="head" />
+    <script type="application/ld+json" is:inline set:html={ld} />
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到正文</a>
+    <SiteHeader />
+    <main id="main">
+      {crumbs.length > 0 && <div class="wrap"><Breadcrumbs items={crumbs} /></div>}
+      <slot />
+    </main>
+    <SiteFooter />
+  </body>
+</html>

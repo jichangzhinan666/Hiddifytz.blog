@@ -1,0 +1,8 @@
+---
+import { OWNED, PARTNERS, PROVIDERS } from '../lib/providers';
+const owned = OWNED.map((p) => p.name).join('、');
+---
+<div class="note">
+  <p>部分第三方服务链接可能产生推广佣金，关联关系见品牌卡与<a href="/disclosure/">披露页</a>。Hiddify 软件官方下载与第三方订阅购买相互独立，兼容结论以可核实资料和实际条件为准。</p>
+  <p>本站收录的 {PROVIDERS.length} 家都与本站有利益关系{owned ? <Fragment>：<strong>{owned}由本站站长自营</strong>，其余 {PARTNERS.length} 家是推广合作</Fragment> : '，全部是推广合作'}。</p>
+</div>

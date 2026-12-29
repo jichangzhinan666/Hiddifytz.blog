@@ -1,0 +1,69 @@
+---
+// 只有兼容状态为 tested / documented 且 publish=true 的品牌才会生成页面；其余保持草稿
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProviderCard from '../../components/ProviderCard.astro';
+import AffiliateDisclosure from '../../components/AffiliateDisclosure.astro';
+import { DEVICES } from '../../data/devices';
+import { PROVIDERS, beforeHan, hasDetail, COMPAT_LABEL, RELATION_LABEL, type Provider } from '../../lib/providers';
+import { SITE } from '../../lib/site';
+export function getStaticPaths() {
+  return PROVIDERS.filter(hasDetail).map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props as { p: Provider };
+const c = p.compatibility;
+const title = `${p.name} 支持 Hiddify 吗？订阅格式与套餐核查`;
+const description = `${beforeHan(p.name)}在 Hiddify 上的适配情况：${COMPAT_LABEL[c.status]}，涉及格式 ${c.formats.join('、')}，平台 ${c.platforms.join('、')}。附套餐周期、流量、退款条件与推广关系说明。`;
+const result = (v: boolean | null) => (v === null ? '没有测试' : v ? '成功' : '失败');
+const guides = DEVICES.filter((d) => c.platforms.some((x) => d.name.toLowerCase().includes(x.toLowerCase()) || x.toLowerCase().includes(d.id)));
+const same = PROVIDERS.filter((x) => hasDetail(x) && x.id !== p.id).slice(0, 2);
+---
+<BaseLayout title={title} description={description} crumbs={[{ label: '兼容机场', href: '/providers/' }, { label: p.name }]}>
+  <div class="wrap">
+    <div class="page-head">
+      <h1>{p.name} Hiddify 适配资料</h1>
+      <dl class="facts">
+        <div><dt>作者：</dt><dd>{SITE.author}</dd></div>
+        <div><dt>适配证据：</dt><dd>{COMPAT_LABEL[c.status]}{c.testDate && `（${c.testDate}）`}</dd></div>
+        <div><dt>价格核对：</dt><dd>{p.planCheckedAt}</dd></div>
+        <div><dt>与本站的关系：</dt><dd>{RELATION_LABEL[p.relationship]}{p.affiliateUrl && '，通过本页链接购买，本站可能获得佣金'}</dd></div>
+      </dl>
+      <p class="lead">结论：{COMPAT_LABEL[c.status]}。{c.notes}</p>
+    </div>
+    <div class="own"><AffiliateDisclosure /></div>
+    <section class="section" aria-labelledby="proof"><h2 id="proof">适配证据</h2>
+      <div class="table" tabindex="0" role="region" aria-label="适配证据"><table><tbody>
+        <tr><th scope="row">状态</th><td>{COMPAT_LABEL[c.status]}</td></tr>
+        <tr><th scope="row">订阅格式</th><td>{c.formats.join('、')}</td></tr>
+        <tr><th scope="row">平台</th><td>{c.platforms.join('、')}</td></tr>
+        <tr><th scope="row">Hiddify 版本</th><td>{c.appVersion ?? '未注明'}</td></tr>
+        <tr><th scope="row">导入</th><td>{result(c.importOk)}</td></tr>
+        <tr><th scope="row">连接并打开网站</th><td>{result(c.connectOk)}</td></tr>
+        <tr><th scope="row">日期</th><td>{c.testDate ?? '未注明'}</td></tr>
+        <tr><th scope="row">核对人</th><td>{c.checkedBy ?? '未注明'}</td></tr>
+        <tr><th scope="row">证据</th><td>{c.evidenceUrls.map((u, i) => <>{i > 0 && '、'}<a href={u} rel="noopener nofollow">证据 {i + 1}</a></>)}</td></tr>
+      </tbody></table></div>
+      <p class="muted gap">结果只对应上述设备、版本和格式，不代表长期稳定、速度，或这个品牌的全部套餐。</p>
+    </section>
+    {(p.suitable || p.notSuitable) && <section class="section" aria-labelledby="fit"><h2 id="fit">适合谁，不适合谁</h2>
+      <div class="grid-2">
+        {p.suitable && <div class="card"><h3>适合</h3><ul class="plain">{p.suitable.map((x) => <li>{x}</li>)}</ul></div>}
+        {p.notSuitable && <div class="card"><h3>不太适合</h3><ul class="plain">{p.notSuitable.map((x) => <li>{x}</li>)}</ul></div>}
+      </div>
+    </section>}
+    <section class="section" aria-labelledby="plans"><h2 id="plans">套餐与条件</h2><div class="gap"><ProviderCard p={p} /></div></section>
+    <section class="section" aria-labelledby="next"><h2 id="next">接下来看</h2>
+      <ul class="links two">
+        <li><a href="/config/subscription/"><b>把订阅导入 Hiddify</b><span>剪贴板、手动、二维码和文件四种方法</span></a></li>
+        <li><a href="/config/formats/"><b>订阅格式对照表</b><span>服务商给了好几条链接时选哪条</span></a></li>
+        {guides.map((d) => <li><a href={d.guide}><b>{d.name} 教程</b><span>{d.requirement}</span></a></li>)}
+        {same.map((x) => <li><a href={`/providers/${x.slug}/`}><b>{beforeHan(x.name)}适配资料</b><span>{COMPAT_LABEL[x.compatibility.status]}</span></a></li>)}
+        <li><a href="/providers/#list"><b>全部服务与筛选</b><span>按预算、流量和设备比较</span></a></li>
+        <li><a href="/disclosure/"><b>推广关系披露</b><span>哪些链接会给本站带来收入</span></a></li>
+      </ul>
+    </section>
+    <section class="section" aria-labelledby="src"><h2 id="src">资料来源</h2>
+      <ul class="sources"><li>{p.planSource}（<span class="nb">{p.planCheckedAt}</span> 核对）：套餐、价格、设备规则与退款说明</li>{c.evidenceUrls.map((u) => <li><a href={u} rel="noopener nofollow">{u}</a>{c.testDate && `（${c.testDate}）`}：适配证据</li>)}</ul>
+    </section>
+  </div>
+</BaseLayout>
+<style>.own { margin-top: 24px; } .gap { margin-top: 16px; }</style>

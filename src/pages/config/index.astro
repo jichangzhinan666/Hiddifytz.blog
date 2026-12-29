@@ -1,0 +1,41 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Picker from '../../components/Picker.astro';
+import { CONFIG_TYPES } from '../../data/pickers';
+import { getArticles, pathOf } from '../../lib/articles';
+import { hubFacts } from '../../lib/site';
+const items = (await getArticles()).filter((a) => a.data.section === 'config');
+const sources = [
+  { title: '官方使用说明', url: 'https://hiddify.com/app/How-to-use-Hiddify-app/', checkedAt: '2026-12-27', note: '导入入口与支持的文件类型' },
+  { title: '官方订阅与链接格式说明', url: 'https://hiddify.com/app/URL-Scheme/', checkedAt: '2026-12-27', note: '每个入口接受什么链接' },
+  { title: '官方设置说明', url: 'https://hiddify.com/app/Settings-of-Hiddify-app/', checkedAt: '2026-12-27', note: '哪些设置建议保持默认；该页按 6.1 编写' },
+];
+---
+<PageLayout path="/config/" crumb="配置中心" facts={hubFacts} sources={sources}>
+  <p slot="lead" class="lead">先看手里有什么，再决定从哪个入口导入。选错入口也会导致导入失败。</p>
+  <div class="gap"><Picker level={2} name="config" legend="我现在有的是" options={CONFIG_TYPES} /></div>
+  <section class="section" aria-labelledby="entry"><h2 id="entry">Hiddify 的五个导入入口</h2>
+    <p class="lead">都在主页的 <strong>+</strong> 里，界面标题是“添加配置文件”。</p>
+    <div class="table" tabindex="0" role="region" aria-label="导入入口对照"><table>
+      <thead><tr><th scope="col">入口</th><th scope="col">能接受什么</th><th scope="col">不能接受什么</th><th scope="col">会自动更新吗</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">剪贴板</th><td>订阅链接、单节点链接、多行链接、配置文本</td><td>图片</td><td>订阅链接会</td></tr>
+        <tr><th scope="row">手动</th><td>http(s) 开头的订阅链接，名称要自己填一个</td><td>vless://、ss:// 等单节点链接</td><td>会，可设间隔</td></tr>
+        <tr><th scope="row">二维码（5.9.15 电脑版没有）</th><td>包含上述链接的二维码</td><td>支付码、登录码</td><td>看二维码里是哪种链接</td></tr>
+        <tr><th scope="row">文件</th><td>txt、json、yaml/yml、conf、ovpn、zip</td><td>rar、7z、图片</td><td>不会，需要重新导入</td></tr>
+        <tr><th scope="row">免费</th><td>应用提供的公共配置</td><td>自己的订阅</td><td>会</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="section" aria-labelledby="more"><h2 id="more">配置专题</h2>
+    <ul class="links two">{items.map((a) => <li><a href={pathOf(a)}><b>{a.data.h1}</b><span>{a.data.description}</span></a></li>)}</ul>
+  </section>
+  <section class="section" aria-labelledby="keep"><h2 id="keep">哪些设置可以动，哪些先别动</h2>
+    <div class="grid-2">
+      <div class="card"><h3>需要时可以调整</h3><ul class="plain"><li>语言、主题、关闭窗口时的行为</li><li>路由里的“地区”（选你所在的国家）</li><li>服务模式（VPN 与系统代理）</li><li>默认代理：最低延迟、均衡或第一个代理</li></ul></div>
+      <div class="card"><h3>没人让你改就保持默认</h3><ul class="plain"><li>DNS 服务器地址与域名解析策略</li><li>TLS 技巧、分片</li><li>链、WARP 参数</li><li>IPv6、端口、MTU</li></ul></div>
+    </div>
+    <p class="gap">改完出问题，用“设置”右上角菜单里的“重置选项”恢复，配置文件会保留。导入时报错，按<a href="/troubleshooting/import-failed/">导入失败对照表</a>查；还没有任何订阅，可以先了解<a href="/providers/">怎样挑选服务</a>。</p>
+  </section>
+</PageLayout>
+<style>.gap { margin-top: 24px; }</style>

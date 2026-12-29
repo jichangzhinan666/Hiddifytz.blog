@@ -1,0 +1,71 @@
+---
+/** 筛选与排序只在浏览器内运行；没有 JS 时整块隐藏，完整列表照常显示 */
+import { PROVIDERS, CATEGORY_LABEL, CATEGORY_RULE, COMPAT_LABEL, type Category } from '../lib/providers';
+type Props = { total: number };
+const { total } = Astro.props;
+// 没有数据的选项不列出来；适配状态只有一种时，整个下拉框都不显示
+const cats = (Object.keys(CATEGORY_LABEL) as Category[]).map((c) => ({ c, n: PROVIDERS.filter((p) => p.categories.includes(c)).length })).filter((x) => x.n);
+const states = (Object.keys(COMPAT_LABEL) as (keyof typeof COMPAT_LABEL)[]).filter((s) => PROVIDERS.some((p) => p.compatibility.status === s));
+---
+<form class="filters card" id="filters" hidden aria-label="筛选机场">
+  <div class="row">
+    <label>名称或协议<input type="search" name="q" autocomplete="off" placeholder="例如 Hysteria2" /></label>
+    <label>用途<select name="cat"><option value="">不限</option>{cats.map(({ c, n }) => <option value={c}>{CATEGORY_LABEL[c]}：{CATEGORY_RULE[c]}（{n} 家）</option>)}</select></label>
+    <label>最低月付<select name="max"><option value="">不限</option><option value="20">¥20 以内</option><option value="25">¥25 以内</option></select></label>
+    <label>退款<select name="refund"><option value="">不限</option><option value="ask">排除写明不退款的</option></select></label>
+    {states.length > 1 && <label>Hiddify 适配<select name="status"><option value="">不限</option>{states.map((s) => <option value={s}>{COMPAT_LABEL[s]}</option>)}</select></label>}
+    <label>排序<select name="sort"><option value="">本站默认顺序</option><option value="low">最低月付，从低到高</option><option value="year">常规年付折合每月，从低到高（不含年付小包）</option><option value="traffic">最大月流量，从高到低</option></select></label>
+  </div>
+  <div class="foot"><p aria-live="polite" id="count">共 {total} 家</p><button class="btn small line" type="reset">清空筛选</button></div>
+</form>
+<p class="note empty" id="empty" hidden>没有符合全部条件的服务。可以清空筛选，或放宽预算与用途。</p>
+<style>
+  .filters { margin-top: 24px; }
+  .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; }
+  label { display: grid; gap: 8px; font-size: 16px; font-weight: 600; }
+  label:last-child:nth-child(5) { grid-column: span 2; }
+  input, select { width: 100%; min-height: 48px; padding: 8px 12px; font: 400 16px var(--font); color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: var(--r); }
+  input:hover, select:hover { border-color: var(--blue); }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 16px; }
+  .empty { margin-top: 24px; }
+  [hidden] { display: none; }
+  @media (max-width: 860px) { .row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .row { gap: 12px; } label:first-child, label:nth-child(2), label:last-child { grid-column: 1 / -1; } }
+</style>
+<script>
+  const form = document.querySelector<HTMLFormElement>('#filters');
+  const list = document.querySelector<HTMLElement>('#provider-list');
+  const empty = document.querySelector<HTMLElement>('#empty');
+  const count = document.querySelector<HTMLElement>('#count');
+  if (form && list && empty && count) {
+    form.hidden = false;
+    const cards = [...list.querySelectorAll<HTMLElement>('.pcard')];
+    // 缺少数据的一律排在末尾
+    const num = (v: string | undefined, missing: number) => (v ? Number(v) : missing);
+    const sorters: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      low: (a, b) => num(a.dataset.low, Infinity) - num(b.dataset.low, Infinity),
+      year: (a, b) => num(a.dataset.year, Infinity) - num(b.dataset.year, Infinity),
+      traffic: (a, b) => num(b.dataset.traffic, -1) - num(a.dataset.traffic, -1),
+    };
+    const apply = () => {
+      const v = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      const q = v.q.trim().toLowerCase();
+      const ordered = sorters[v.sort] ? [...cards].sort(sorters[v.sort]) : cards;
+      let shown = 0;
+      for (const c of ordered) {
+        const d = c.dataset;
+        const ok = (!q || (c.textContent ?? '').toLowerCase().includes(q)) && (!v.cat || (d.cats ?? '').split(' ').includes(v.cat))
+          && (!v.max || Number(d.low) <= Number(v.max)) && (!v.refund || d.refund === v.refund) && (!v.status || d.status === v.status);
+        c.hidden = !ok;
+        if (ok) shown++;
+        list.append(c);
+      }
+      empty.hidden = shown > 0;
+      count.textContent = shown === cards.length ? `共 ${shown} 家` : `符合条件 ${shown} 家，共 ${cards.length} 家`;
+    };
+    form.addEventListener('input', apply);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    form.addEventListener('reset', () => setTimeout(apply));
+    if ([...new FormData(form).values()].some(Boolean)) apply(); // 浏览器后退时恢复过表单
+  }
+</script>

@@ -1,0 +1,77 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import { DEVICES } from '../../data/devices';
+import { STABLE, CHECKED, RELEASES, page, abs, SITE } from '../../lib/site';
+const meta = page('/download/');
+const jsonLd = [{ '@type': 'WebPage', name: meta.h1, description: meta.description, url: abs('/download/'), dateModified: meta.updated, inLanguage: 'zh-CN', publisher: { '@id': `${SITE.url}/#publisher` } }];
+// 校验表只列本页给出下载入口的文件；IPA 与自动更新用的 tar.gz 不面向普通用户
+const offered = new Set(DEVICES.flatMap((d) => d.channels.flatMap((c) => (c.file ? [c.file.name] : []))));
+const hashes = RELEASES.assets.filter((a) => a.sha256 && offered.has(a.name));
+---
+<PageLayout path="/download/" crumb="下载" jsonLd={jsonLd} related={['/guide/start/', '/config/subscription/', '/troubleshooting/', '/updates/']}>
+  <Fragment slot="lead">
+    <p class="lead">稳定版 <strong>{STABLE.tag}</strong>，官方发布于 <span class="nb">{STABLE.publishedAt}</span>，本站 <span class="nb">{CHECKED}</span> 核对。下面的按钮直接指向应用商店或 Hiddify 官方 GitHub，本站不存放任何安装包。</p>
+    <nav class="jump" aria-label="按设备跳转">{DEVICES.map((d) => <a class="btn small line" href={`#${d.id}`}>{d.name}</a>)}<a class="btn small line" href="#hash">核对文件</a></nav>
+  </Fragment>
+  {DEVICES.map((d) => <section class="dev card split" id={d.id} aria-labelledby={`h-${d.id}`}>
+    <div class="dhead"><h2 id={`h-${d.id}`}>{d.name}</h2><p>{d.requirement}</p><p><strong>怎么选：</strong>{d.pick}</p><p><a class="go" href={d.guide}>查看 {d.name} 安装与使用教程</a></p></div>
+    <ul>{d.channels.map((c) => <li>
+      <div><b>{c.label}</b><span>{c.fit}{c.file && `，约 ${c.file.sizeMB} MB`}</span>{c.file && <code>{c.file.name}</code>}</div>
+      <a class={`btn small ${c.kind === 'store' ? '' : 'line'}`} href={c.url} rel="noopener" target="_blank">{c.kind === 'store' ? '打开商店' : '从 GitHub 下载'}<span class="sr">：{d.name} {c.label}</span></a>
+    </li>)}</ul>
+  </section>)}
+
+  <section class="section text" aria-labelledby="hash">
+    <h2 id="hash">下载后核对文件</h2>
+    <p class="lead">SHA-256 是文件的“指纹”。算出来的值和下表一致（字母大小写不同不影响），说明文件没有在途中被替换或损坏。从应用商店安装的不需要这一步。</p>
+    <div class="grid-3">
+      <div><h3>Windows（PowerShell）</h3><p>先在下载文件夹里打开 PowerShell，方法见<a href="/guide/windows/#安装前先核对文件">Windows 教程</a>。</p><pre><code>Get-FileHash .\Hiddify-Windows-Setup-x64.exe</code></pre></div>
+      <div><h3>macOS（终端）</h3><p>直接粘贴运行，下载位置改过的要换成实际路径。</p><pre><code>shasum -a 256 ~/Downloads/Hiddify-MacOS.dmg</code></pre></div>
+      <div><h3>Linux（终端）</h3><p>第一行进入下载文件夹，第二行计算。</p><pre><code>cd ~/下载 2&gt;/dev/null || cd ~/Downloads
+sha256sum Hiddify-Debian-x64.deb</code></pre></div>
+    </div>
+    <p class="gap">下载的是别的文件，就把命令里的文件名换成它的完整名字。对不上的文件不要安装，删掉后重新下载。</p>
+    <div class="table" tabindex="0" role="region" aria-label="安装包 SHA-256"><table>
+      <caption class="sr">{STABLE.tag} 安装包校验值</caption>
+      <thead><tr><th scope="col">文件</th><th scope="col">SHA-256（{STABLE.tag}）</th></tr></thead>
+      <tbody>{hashes.map((a) => <tr><th scope="row"><code>{a.name}</code></th><td><code class="hash">{a.sha256}</code></td></tr>)}</tbody>
+    </table></div>
+    <p class="muted gap">数值取自 GitHub 官方接口，<span class="nb">{CHECKED}</span> 获取。官方发布新版本后校验值会变化，请以<a href={STABLE.url}>该版本的发布页</a>为准。</p>
+  </section>
+
+  <section class="section text" aria-labelledby="tips">
+    <h2 id="tips">三条下载原则</h2>
+    <div class="grid-3">
+      <div><h3>手机和 Apple 芯片的 Mac，优先用商店</h3><p>有平台审核，也会自动更新。Windows 用 Setup 安装包或微软商店都可以。新版本上架可能比 GitHub 晚几天，这是正常的。</p></div>
+      <div><h3>不装“汉化版”“破解版”</h3><p>官方版本自带简体中文，也没有收费功能需要破解。被改过的安装包无法确认内容。</p></div>
+      <div><h3>稳定版优先</h3><p>发布页标有 Pre-release 的是测试版，目前 6.x 都属于这一类。<a href="/updates/">版本区别</a></p></div>
+    </div>
+    <div class="gap blocked"><h3>打不开 GitHub 时</h3>
+      <ul>
+        <li>换一个网络，例如从 Wi-Fi 换成手机流量，或过一段时间再试。</li>
+        <li>能用 Google Play、微软商店或 App Store 的设备，改用上面的商店按钮。App Store 中国大陆区没有上架，Mac 要用 Apple 芯片的机型。</li>
+        <li>没有谷歌服务的安卓手机只能用官方 APK。手机自带的应用市场不在官方列出的渠道里，不要在里面搜同名应用。</li>
+        <li>没有商店可用，可以请能打开 GitHub 的人从本页下载后传给你，安装前一定核对上面的 SHA-256。</li>
+        <li>不要从网盘或下载站找安装包。</li>
+      </ul>
+    </div>
+  </section>
+</PageLayout>
+<style>
+  .dev { margin-top: 24px; }
+  .dhead p { margin-top: 8px; font-size: 16px; }
+  .dev ul { list-style: none; padding: 0; }
+  .dev li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .dev li:first-child { border-top: 0; padding-top: 0; }
+  .dev li b { margin-right: 8px; }
+  .dev li span { color: var(--ink-2); font-size: 16px; }
+  .dev li code { display: table; margin-top: 4px; font-size: 14px; }
+  .dev .btn { flex: none; }
+  .text h3 { font-size: 17px; margin-bottom: 8px; }
+  .text .grid-3 p { color: var(--ink-2); font-size: 16px; }
+  .text .grid-3 pre { margin-top: 8px; }
+  .hash { background: none; padding: 0; font-size: 14px; }
+  .gap { margin-top: 16px; max-width: 80ch; }
+  .blocked { margin-top: 32px; }
+  @media (max-width: 560px) { .dev li { flex-direction: column; align-items: stretch; } }
+</style>

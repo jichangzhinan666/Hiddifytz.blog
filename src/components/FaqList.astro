@@ -1,0 +1,6 @@
+---
+import { keepWhole } from '../lib/phrase';
+type Props = { items: { q: string; a: string }[]; open?: boolean };
+const { items, open = false } = Astro.props;
+---
+<div class="faq">{items.map((f) => <details open={open}><summary>{f.q}</summary><p set:html={keepWhole(f.a)} /></details>)}</div>

@@ -1,0 +1,74 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import FaqList from '../components/FaqList.astro';
+import { getArticles, pathOf, resolveRelated } from '../lib/articles';
+import { keepWhole, phrases } from '../lib/phrase';
+import { SECTIONS, SITE, VERIFY_LABEL, abs, faqLd, iso } from '../lib/site';
+
+export async function getStaticPaths() {
+  const all = await getArticles();
+  return all.map((a) => ({ params: { slug: a.id }, props: { a, all } }));
+}
+const { a, all } = Astro.props;
+const d = a.data;
+const { headings } = await render(a);
+// Markdown 表格：外包可聚焦的横滚容器，用上方小标题命名，补上表头方向和空白的左上角表头
+const used = new Map<string, number>();
+let title = d.h1;
+const html = a.rendered!.html.replace(/<h[23][^>]*>([\s\S]*?)<\/h[23]>|<table>([\s\S]*?)<\/table>/g, (match, heading?: string, table?: string) => {
+  if (heading !== undefined) { title = heading.replace(/<[^>]+>/g, ''); return match; }
+  const n = (used.get(title) ?? 0) + 1;
+  used.set(title, n);
+  const rows = table!.replace(/<th([^>]*)><\/th>/g, '<th$1>对比项</th>').replace(/<th(?=[ >])/g, '<th scope="col"')
+    .replace(/<tr>(\s*)<td([^>]*)>([\s\S]*?)<\/td>/g, '<tr>$1<th scope="row"$2>$3</th>');
+  return `<div class="table" tabindex="0" role="region" aria-label="表格：${title}${n > 1 ? `（${n}）` : ''}"><table>${rows}</table></div>`;
+});
+const toc = headings.filter((h) => h.depth === 2);
+if (d.faq.length) toc.push({ depth: 2, slug: 'faq', text: '常见疑问' });
+const section = SECTIONS[d.section];
+const siblings = all.filter((x) => x.data.section === d.section);
+const related = resolveRelated(d.relatedSlugs, all, a.id);
+const jsonLd: Record<string, unknown>[] = [{
+  '@type': 'Article', headline: d.h1, description: d.description, inLanguage: 'zh-CN', mainEntityOfPage: abs(pathOf(a)),
+  datePublished: iso(d.publishedAt), dateModified: iso(d.updatedAt),
+  author: { '@type': SITE.authorType, name: d.author, url: abs('/about/') }, publisher: { '@id': `${SITE.url}/#publisher` },
+}];
+if (d.faq.length) jsonLd.push(faqLd(d.faq));
+---
+<BaseLayout title={d.title} description={d.description} type="article" crumbs={[section, { label: d.navLabel }]} jsonLd={jsonLd}>
+  <Fragment slot="head">
+    <meta property="article:published_time" content={iso(d.publishedAt)} />
+    <meta property="article:modified_time" content={iso(d.updatedAt)} />
+  </Fragment>
+  <div class="progress" aria-hidden="true"></div>
+  <div class="wrap article-grid">
+    <nav class="side" aria-label={`${section.label}目录`}>
+      <p class="side-title">{section.label}</p>
+      <ul>{siblings.map((s) => <li><a href={pathOf(s)} aria-current={s.id === a.id ? 'page' : undefined}>{s.data.navLabel}</a></li>)}</ul>
+    </nav>
+    <article>
+      <header class="art-head">
+        <h1>{phrases(d.h1).map((s, i) => <>{i > 0 && <wbr />}{s}</>)}</h1>
+        <dl class="facts">
+          <div><dt>作者：</dt><dd>{d.author}</dd></div>
+          <div><dt>适用：</dt><dd>{d.platforms.join('、')}</dd></div>
+          <div><dt>版本：</dt><dd>{d.appVersions}</dd></div>
+          <div><dt>发布：</dt><dd><time datetime={iso(d.publishedAt)}>{iso(d.publishedAt)}</time></dd></div>
+          <div><dt>核实日期：</dt><dd><time datetime={iso(d.verifiedAt)}>{iso(d.verifiedAt)}</time></dd></div>
+          <div><dt>核实方式：</dt><dd>{VERIFY_LABEL[d.verification]}</dd></div>
+        </dl>
+        <div class="answer"><strong>先说结论</strong><span set:html={keepWhole(d.answer)} /></div>
+      </header>
+      <details class="fold toc-fold"><summary>本页目录</summary><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul></details>
+      <div class="prose" set:html={keepWhole(html)} />
+      {d.faq.length > 0 && <section class="after"><h2 id="faq">常见疑问</h2><FaqList items={d.faq} open /></section>}
+      <section class="after"><h2>接下来看</h2><ul class="links">{related.map((r) => <li><a href={r.href}><b>{r.label}</b><span>{r.desc}</span></a></li>)}</ul></section>
+      <section class="after"><h2>资料来源</h2><ul class="sources">{d.sources.map((s) => <li><a href={s.url}>{s.title}</a>（<span class="nb">{iso(s.checkedAt)}</span> 查阅）：{s.note}</li>)}</ul>
+        <p class="muted end">本页修改于 <span class="nb">{iso(d.updatedAt)}</span>。如果和你看到的界面不一致，请看<a href="/contact/">联系与纠错</a>。</p></section>
+      <details class="fold"><summary>更多{section.label}内容</summary><ul>{siblings.filter((s) => s.id !== a.id).map((s) => <li><a href={pathOf(s)}>{s.data.navLabel}</a></li>)}</ul></details>
+    </article>
+    <nav class="side toc" aria-label="本页目录"><p class="side-title">本页目录</p><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul></nav>
+  </div>
+</BaseLayout>
+<style>.end { margin-top: 16px; }</style>

@@ -1,0 +1,28 @@
+.pcard { display: flex; flex-direction: column; gap: 16px; }
+.pcard[hidden] { display: none; }
+.pcard:target { border-color: var(--blue); box-shadow: 0 0 0 3px #c4d4f7; }
+.pcard header { display: flex; gap: 16px; align-items: center; }
+.pcard .plogo { width: 56px; height: 56px; object-fit: contain; border-radius: var(--r); border: 1px solid var(--line); background: #fff; flex: none; }
+.pcard .plogo.text { display: grid; place-items: center; font-weight: 700; color: var(--blue-d); background: #edf3ff; }
+.pcard h3 small { display: block; font-size: 15px; font-weight: 400; line-height: 1.5; color: var(--ink-2); }
+.pcard .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pcard .key { font-size: 16px; line-height: 1.65; }
+.pcard .key > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.pcard .key dt { color: var(--ink-2); }
+.pcard .key b { font-size: 19px; }
+.pcard .plans { border-top: 1px solid var(--line); }
+.pcard .plans summary { cursor: pointer; min-height: 44px; padding: 8px 0; font-weight: 600; color: var(--blue-d); }
+.pcard .plans summary:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.pcard .plans > * + * { margin-top: 12px; }
+.pcard .plans > .key { margin-top: 0; }
+.pcard .plans ul { padding-left: 1.2em; }
+.pcard .plans .table table { font-size: 15px; }
+/* 21 家共 403 行套餐。没展开的表也会被浏览器排版一遍（自动翻译要读取整页文字），手机会卡一下，所以收起时不显示 */
+.pcard .plans:not([open]) > .table { display: none; }
+/* 靠右的“刷新”“条件与续费”要横向滚动才看得到，放宽后文字少折行，不会把每一行都撑高 */
+.pcard .plans td:nth-last-child(2) { min-width: 200px; }
+.pcard .plans td.long { min-width: 320px; }
+.pcard footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: auto; }
+.pcard footer .muted { font-size: 15px; flex: 1 1 260px; }
+@media (max-width: 480px) { .pcard .key > div { grid-template-columns: 92px minmax(0, 1fr); gap: 8px; } .pcard .key dt { font-size: 15px; } .pcard footer .btn { width: 100%; } }
+@media (max-width: 340px) { .pcard .key > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }

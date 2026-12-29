@@ -1,0 +1,74 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import VersionNotice from '../../components/VersionNotice.astro';
+import { getArticles, pathOf } from '../../lib/articles';
+import { RELEASES, SECTIONS, STABLE, iso } from '../../lib/site';
+const rows = [
+  ...RELEASES.prerelease.map((r) => ({ ...r, kind: '预发布' })),
+  { ...STABLE, kind: '稳定版（当前）' },
+  ...RELEASES.previousStable.map((r) => ({ ...r, kind: '旧稳定版' })),
+].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+// 按栏目分组，栏目内保持文章自己的顺序
+const order = Object.keys(SECTIONS);
+const articles = (await getArticles()).sort((a, b) => order.indexOf(a.data.section) - order.indexOf(b.data.section));
+const sources = [
+  { title: `${STABLE.tag} 发布说明`, url: STABLE.url, checkedAt: '2026-12-27', note: '5.9.15 的变化清单' },
+  { title: 'Hiddify App 发布记录', url: 'https://github.com/hiddify/hiddify-app/releases', checkedAt: RELEASES.checkedAt, note: '版本号、日期和是否为预发布' },
+  { title: '官方设置说明', url: 'https://hiddify.com/app/Settings-of-Hiddify-app/', checkedAt: '2026-12-27', note: '各项功能从哪个版本开始提供；该页按 6.1 编写' },
+  { title: '官方断线保护说明', url: 'https://hiddify.com/app/Kill-switch-in-Hiddify-app/', checkedAt: '2026-12-27', note: '从 6.0 开始提供；安卓系统开关打开后的影响' },
+];
+---
+<PageLayout path="/updates/" crumb="版本资讯" sources={sources} toc={[['table', '版本一览'], ['v59', '5.9.15 的变化'], ['v6', '要不要等 6.x'], ['site', '教程适配状态']]}>
+  <p slot="lead" class="lead">日常使用装稳定版。这里只记录会影响普通用户操作的变化，并列出本站每篇教程对应的版本。</p>
+  <div class="gap"><VersionNotice /></div>
+
+  <section class="section" aria-labelledby="table"><h2 id="table">版本一览</h2>
+    <div class="table" tabindex="0" role="region" aria-label="版本列表"><table>
+      <thead><tr><th scope="col">版本</th><th scope="col">类型</th><th scope="col">官方发布日期</th><th scope="col">发布页</th></tr></thead>
+      <tbody>
+        {rows.map((r) => <tr><th scope="row">App {r.tag}</th><td>{r.kind}</td><td>{r.publishedAt}</td><td><a href={r.url}>GitHub<span class="sr">：{r.tag}</span></a></td></tr>)}
+        <tr><th scope="row">Manager {RELEASES.manager.tag}</th><td>服务器面板</td><td>{RELEASES.manager.publishedAt}</td><td><a href={RELEASES.manager.url}>GitHub<span class="sr">：Manager {RELEASES.manager.tag}</span></a></td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted gap">日期为 GitHub 上的发布时间（UTC），由脚本从官方接口获取。</p>
+  </section>
+
+  <section class="section" aria-labelledby="v59"><h2 id="v59">5.9.15 发布说明里影响操作的变化</h2>
+    <div class="table" tabindex="0" role="region" aria-label="5.9.15 变化与教程对照"><table>
+      <thead><tr><th scope="col">变化</th><th scope="col">对你的影响</th><th scope="col">相关教程</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">电脑版默认使用 VPN 模式</th><td>第一次连接会要求管理员授权，以前默认的系统代理仍然可以选。Mac 的 App Store 版直接使用 VPN 模式，不要管理员授权，也没有系统代理这一项。</td><td><a href="/guide/windows/">Windows</a>、<a href="/guide/macos/">macOS</a></td></tr>
+        <tr><th scope="row">支持 OpenVPN 配置</th><td>可以直接导入 .ovpn 文件或 ovpn:// 链接。</td><td><a href="/config/formats/">订阅格式</a></td></tr>
+        <tr><th scope="row">订阅下载失败会说明原因</th><td>报错写明中断在设备、互联网还是服务商，以及可以尝试什么。</td><td><a href="/troubleshooting/import-failed/">导入失败</a></td></tr>
+        <tr><th scope="row">界面语言增加到 30 种</th><td>简体中文界面更完整，个别新词仍是英文。</td><td><a href="/guide/start/">新手入门</a></td></tr>
+        <tr><th scope="row">Linux 增加 ARM64、rpm 与安装脚本</th><td>Fedora 系和 ARM 设备有了对应的包。</td><td><a href="/guide/linux/">Linux</a></td></tr>
+        <tr><th scope="row">应用内可以报告问题</th><td>能生成去除敏感信息的诊断报告，并选择私密发送。</td><td><a href="/troubleshooting/#report">求助方法</a></td></tr>
+        <tr><th scope="row">更新包校验 SHA-256，新增测试版通道</th><td>“测试版更新”默认关闭，保持关闭就只会收到稳定版。</td><td><a href="/download/#hash">核对文件</a></td></tr>
+      </tbody>
+    </table></div>
+    <p class="gap">完整清单见 <a href={STABLE.url}>{STABLE.tag} 官方发布说明</a>。</p>
+  </section>
+
+  <section class="section" aria-labelledby="v6"><h2 id="v6">6.x 预发布版本值得等吗</h2>
+    <p class="lead">6.x 目前全部标为 Pre-release（预发布）。官方文档已经提前写入了不少 6.x 的功能，所以会出现“官方文档里有、我的应用里没有”的情况；本站教程按 5.9.15 编写。</p>
+    <div class="table" tabindex="0" role="region" aria-label="6.x 新功能"><table class="wide">
+      <thead><tr><th scope="col">起始版本</th><th scope="col">功能</th><th scope="col">5.9.15 的替代做法</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">6.0</th><td>断线保护（kill switch）</td><td>Android：在系统的 VPN 设置里，把“始终开启的 VPN”和“屏蔽未使用 VPN 的所有连接”都打开（各品牌叫法略有不同）。打开以后，只要 Hiddify 没有连上，整部手机都没有网；要恢复，回到同一页关掉“屏蔽未使用 VPN 的所有连接”。iPhone 上 Hiddify 的“始终开启 VPN”只会自动重连，代替不了断线保护；电脑版没有类似的开关。</td></tr>
+        <tr><th scope="row">6.0</th><td>拦截 QUIC</td><td>在“设置 → 路由”里<a href="/config/routing/">加一条规则</a>：“协议”选 QUIC，“匹配时出站”选“拦截”。</td></tr>
+        <tr><th scope="row">6.1</th><td>识别屏幕二维码、网络检查、查看某个网站命中哪条路由规则、按名称给规则指定节点</td><td>复制链接导入；按<a href="/troubleshooting/connected-no-internet/">排查步骤</a>手动判断</td></tr>
+        <tr><th scope="row">6.2</th><td>合并多条连接、检测 Windows IP 转发问题</td><td>服务器全部无响应时，先关闭“移动热点”</td></tr>
+      </tbody>
+    </table></div>
+    <p class="gap">愿意试用的话，先<a href="/config/subscription/#导入之后常用的操作">存好当前的订阅链接</a>。从新版退回旧版时，应用可能提示“已保存的数据来自更新的版本”，<a href="/troubleshooting/#app-data">处理办法在这里</a>。</p>
+  </section>
+
+  <section class="section" aria-labelledby="site"><h2 id="site">教程适配状态</h2>
+    <p class="lead">全部教程按官方文档与 5.9.15 的中文界面文本编写，没有做实机测试。6.x 转为稳定版后，会优先复核 Windows、路由和故障排查三部分。</p>
+    <div class="table" tabindex="0" role="region" aria-label="各篇教程的版本与日期"><table>
+      <thead><tr><th scope="col">教程</th><th scope="col">对应版本</th><th scope="col">最近核实</th><th scope="col">最近修改</th></tr></thead>
+      <tbody>{articles.map((a) => <tr><th scope="row"><a href={pathOf(a)}>{a.data.h1}</a></th><td>{a.data.appVersions}</td><td class="nb">{iso(a.data.verifiedAt)}</td><td class="nb">{iso(a.data.updatedAt)}</td></tr>)}</tbody>
+    </table></div>
+  </section>
+</PageLayout>
+<style>.gap { margin-top: 16px; }</style>

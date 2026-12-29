@@ -1,0 +1,62 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import ProviderCard from '../../components/ProviderCard.astro';
+import ProviderFilters from '../../components/ProviderFilters.astro';
+import AffiliateDisclosure from '../../components/AffiliateDisclosure.astro';
+import { PROVIDERS, PROVIDER_DATE, PROVIDER_SOURCES, REFUND_WARNING, VERIFIED, COMPAT_LABEL, providerFacts, type Plan } from '../../lib/providers';
+import { cheapestMonthly, maxMonthlyTraffic, oneTime, yuan } from '../../lib/pricing.mjs';
+const lowest = Math.min(...PROVIDERS.map((p) => cheapestMonthly(p)!.priceCny));
+const pack = PROVIDERS.flatMap((p) => oneTime(p) as Plan[]).filter((x) => x.trafficGb! >= 100).sort((a, b) => a.priceCny - b.priceCny)[0];
+const over1000 = PROVIDERS.filter((p) => maxMonthlyTraffic(p)!.trafficGb! >= 1000).length;
+const faq = [
+  { q: '“支持 Clash”就等于能在 Hiddify 里用吗？', a: '不等于。Hiddify 能读取 Clash 格式，但对方可能按客户端返回不同的内容，或限制登录方式和设备。买最短的周期，在自己的设备上导入、连接，再打开目标网站，三步都通过才算数。<a href="/config/formats/">兼容的边界</a>' },
+  { q: '为什么有些知名机场不在这里？', a: `这里只收录站长手里有资料的 ${PROVIDERS.length} 家，而且都和本站有利益关系，不是市场上的全部服务。没有收录不代表不好，收录也不代表已经验证过。` },
+  { q: '买了以后放不进 Hiddify 怎么办？', a: '先按<a href="/troubleshooting/import-failed/">导入报错</a>检查链接和格式，再请客服换一种格式的订阅。还是不行，就拿付款前保存的退款答复去找服务商。本站不经手订单，也不能代为退款。' },
+];
+---
+<PageLayout path="/providers/" crumb="兼容机场" facts={providerFacts('/providers/')} faq={faq} sources={PROVIDER_SOURCES}
+  related={['/config/formats/', '/config/subscription/', '/guide/', '/disclosure/']}>
+  <Fragment slot="lead">
+    <p class="lead">这里收录 {PROVIDERS.length} 家服务的套餐资料，价格核对于 {PROVIDER_DATE}。其中已核实能在 Hiddify 使用的有 <strong>{VERIFIED} 家</strong>{VERIFIED ? '，其余品牌还没有证据。' : '：现有资料写明可以导入 Clash、小火箭（Shadowrocket）等客户端，但没有一家提到 Hiddify，我们也还没有用它们的订阅实测。'}</p>
+  </Fragment>
+  <div class="own"><AffiliateDisclosure /></div>
+
+  <section class="section" aria-labelledby="ask"><h2 id="ask">付款前先确认五件事</h2>
+    <ol class="ask">
+      <li><b>能不能拿到订阅链接</b><span>问客服：“我用 Hiddify 5.9.15，可以提供通用、sing-box 或 Clash 订阅链接吗？”只能登录自家客户端的，用不了 Hiddify。</span></li>
+      <li><b>先买最短周期</b><span>先用月付套餐在自己的设备和网络上跑满一个月，再考虑年付。年付之前，再看一眼卡片上的“成立时间”。</span></li>
+      <li><b>退款条件写在哪里</b><span>{REFUND_WARNING}。其他多数需要联系客服。付款前保存对方的答复。</span></li>
+      <li><b>流量怎么重置</b><span>大多按月重置且不结转。不限时流量包不会过期，但单价高：最便宜的 {pack.trafficGb} GB 要 {yuan(pack.priceCny)}，约等于 {Math.round(pack.priceCny / lowest)} 个月的最低月付，用得很慢才合算。</span></li>
+      <li><b>是不是服务商自己的网站</b><span>各家资料都写明：网上转卖的订阅链接、网盘里的客户端都不是官方渠道。注册和付款只在服务商自己的网站上做，打开后先核对品牌名。</span></li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="need"><h2 id="need">按需要看</h2>
+    <ul class="links two">
+      <li><a href="/providers/budget/"><b>预算有限</b><span>月付、年付小包、常规年付和不限时流量包放在一起算账</span></a></li>
+      <li><a href="/providers/high-traffic/"><b>流量用得多</b><span>{over1000} 家有每月 1000 GB 以上的套餐，比较每 GB 成本、倍率和刷新方式</span></a></li>
+      <li><a href="/providers/multi-device/"><b>设备多</b><span>“不限设备”之外还有哪些限制，哪几家没有写明能否同时在线</span></a></li>
+      <li><a href="/providers/budget/#yearly"><b>打算长期用</b><span>常规年付的实付总价、折合每月、退款条件和客服渠道</span></a></li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="list"><h2 id="list">全部服务</h2>
+    <p class="lead">默认顺序由本站编排，不代表实测名次，合作关系可能影响先后。标签含义：<span class="badge warn">{COMPAT_LABEL.unknown}</span> 表示没有证据，不代表能用或不能用。“IEPL / IPLC 专线”指不走普通公网出口的跨境线路，类型是商家自己说的，本站无法核实；“1x 倍率”就是用多少扣多少。见<a href="/glossary/#iepl">术语库</a>。</p>
+    <ProviderFilters total={PROVIDERS.length} />
+    <div class="plist" id="provider-list">{PROVIDERS.map((p) => <ProviderCard p={p} />)}</div>
+  </section>
+
+  <section class="section" aria-labelledby="alt"><h2 id="alt">不一定要买</h2>
+    <p class="lead">偶尔使用，可以先试 Hiddify 自带的<a href="/config/free-profiles/">免费配置</a>；懂一点 Linux，也可以用 <a href="/guide/app-vs-manager/">Hiddify Manager</a> 自建。</p>
+  </section>
+</PageLayout>
+<style>
+  .own { margin-top: 24px; }
+  .ask { list-style-position: inside; padding: 0; margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; }
+  .ask li { border-top: 1px solid var(--line); padding-top: 16px; }
+  .ask li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .ask span { display: block; color: var(--ink-2); }
+  .plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 24px; align-items: start; }
+  @media (max-width: 960px) { .plist { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 720px) { .ask { grid-template-columns: minmax(0, 1fr); } }
+</style>

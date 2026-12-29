@@ -1,0 +1,107 @@
+---
+import { Picture } from 'astro:assets';
+import hero from '../assets/hero/connection-flow.webp';
+import { page } from '../lib/site';
+const meta = page('/');
+// 中景的节点与连线，画布 1440×720，原创图形
+const nodes = [[842, 92, 5], [1002, 172, 7], [1176, 84, 5], [1336, 204, 6], [1244, 372, 7], [1068, 470, 5], [1384, 520, 5], [796, 556, 6], [676, 622, 4], [1186, 640, 5]];
+const links = [[0, 1], [1, 2], [2, 3], [1, 4], [3, 4], [4, 5], [4, 6], [5, 7], [7, 8], [5, 9], [6, 9]];
+---
+<section class="hero dark">
+  <div class="layer far" data-speed="0.1" aria-hidden="true">
+    <Picture src={hero} alt="" formats={['avif']} fallbackFormat="webp" widths={[640, 960, 1440, 2000]} sizes="100vw" loading="eager" fetchpriority="high" decoding="async" quality={60} />
+  </div>
+  <div class="layer shade" aria-hidden="true"></div>
+  <div class="layer mid" data-speed="0.2" aria-hidden="true">
+    <svg viewBox="0 0 1440 720" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="halo-a"><stop offset="0" stop-color="#315EEB" stop-opacity=".34" /><stop offset="1" stop-color="#315EEB" stop-opacity="0" /></radialGradient>
+        <radialGradient id="halo-b"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".26" /><stop offset="1" stop-color="#8B5CF6" stop-opacity="0" /></radialGradient>
+      </defs>
+      <circle cx="1130" cy="260" r="330" fill="url(#halo-a)" /><circle cx="1290" cy="560" r="260" fill="url(#halo-b)" />
+      <g stroke="#22D3EE" stroke-opacity=".3" stroke-width="1.5">{links.map(([a, b]) => <line x1={nodes[a][0]} y1={nodes[a][1]} x2={nodes[b][0]} y2={nodes[b][1]} />)}</g>
+      <g fill="#A5EEFB" fill-opacity=".7">{nodes.map(([x, y, r]) => <circle cx={x} cy={y} r={r} />)}</g>
+    </svg>
+  </div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1>{meta.h1.split(/(?<=探索)|(?<=简单的)/).map((s) => <span>{s}</span>)}</h1>
+      <p class="sub">从客户端下载到订阅配置，从多设备连接到问题排查。在这里找到适合当前设备的 Hiddify 中文指引，理解不同配置方式，再按需要比较兼容的机场服务。</p>
+      <div class="cta">
+        <a class="btn" href="/download/">选择设备下载</a>
+        <a class="btn line" href="/config/">开始配置</a>
+        <a class="first" href="/guide/start/">第一次使用？</a>
+      </div>
+      <p class="tiny">独立中文指南 · 下载链接指向官方渠道。</p>
+    </div>
+    <figure class="path">
+      <ol>
+        <li><b>设备</b><span>装好官方客户端</span><code>Windows、macOS、Linux、Android、iOS</code></li>
+        <li><b>配置</b><span>导入订阅或节点</span><code>https://example.invalid/subscription</code></li>
+        <li><b>连接</b><span>显示“已连接”，网站能打开</span><code class="good">已连接，目标网站可访问</code></li>
+      </ol>
+      <figcaption>流程示意图，不是软件截图</figcaption>
+    </figure>
+  </div>
+</section>
+<style>
+  .hero { position: relative; overflow: hidden; background: var(--navy); color: var(--on-navy); isolation: isolate; }
+  .layer { position: absolute; inset: 0; z-index: -1; }
+  .far :global(picture), .far :global(img), .mid svg { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
+  .far::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(130, 165, 225, .1) 1px, transparent 1px) 0 0 / 64px 64px, linear-gradient(90deg, rgba(130, 165, 225, .1) 1px, transparent 1px) 0 0 / 64px 64px; }
+  .shade { background: linear-gradient(90deg, rgba(8, 19, 40, .95) 0%, rgba(8, 19, 40, .88) 42%, rgba(8, 19, 40, .42) 75%, rgba(8, 19, 40, .36) 100%), linear-gradient(0deg, var(--navy) 0%, transparent 22%); }
+  .mid { display: none; }
+  .hero-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; align-items: center; padding-block: clamp(48px, 7vw, 96px) clamp(64px, 8vw, 112px); }
+  .hero-copy { grid-column: span 7; padding-right: 24px; }
+  .path { grid-column: span 5; }
+  /* 手机 34–40px（390px 宽时刚好排成两行），1200px 宽约 56px，最大 66px */
+  h1 { font-size: clamp(40px, 16px + 3.33vw, 66px); line-height: 1.2; color: #fff; }
+  h1 span { display: inline-block; }
+  .sub { margin-top: 24px; font-size: clamp(17px, 1.4vw, 19px); color: #d5e0f3; max-width: 60ch; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 32px; }
+  .cta .btn { min-height: 52px; }
+  .cta .line { background: rgba(8, 19, 40, .55); }
+  .first { display: inline-flex; align-items: center; min-height: 48px; color: #a5eefb; padding-inline: 8px; }
+  .first:hover { color: #fff; }
+  .tiny { margin-top: 24px; font-size: 16px; color: var(--on-navy-2); }
+  .path ol { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .path li { position: relative; background: rgba(16, 31, 56, .92); border: 1px solid #38507c; border-radius: var(--r-l); padding: 16px 24px; }
+  .path li:nth-child(2) { margin-left: 24px; }
+  .path li:nth-child(3) { margin-left: 48px; border-color: #2aa6bd; }
+  .path li + li::before { content: ""; position: absolute; left: 32px; top: -33px; height: 32px; border-left: 2px dashed var(--cyan); }
+  .path li + li::after { content: ""; position: absolute; left: 28px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); }
+  .path b { display: inline-block; font-size: 19px; color: #fff; margin-right: 12px; }
+  .path span { color: #cdd9ee; font-size: 16px; }
+  .path code { display: block; margin-top: 8px; background: #081328; color: #a5eefb; padding: 8px 12px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .path code.good { color: #8ff0c4; }
+  figcaption { margin: 16px 0 0 48px; font-size: 15px; color: var(--on-navy-2); }
+  @media (min-width: 961px) {
+    .mid { display: block; }
+    @media (prefers-reduced-motion: no-preference) {
+      .mid svg { animation: float 14s ease-in-out infinite alternate; animation-play-state: paused; }
+      .hero.live .mid svg { animation-play-state: running; }
+      @keyframes float { from { transform: translate3d(0, -10px, 0); } to { transform: translate3d(0, 10px, 0); } }
+    }
+  }
+  @media (max-width: 960px) { .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 48px; } .hero-copy, .path { grid-column: auto; padding-right: 0; } .shade { background: linear-gradient(0deg, var(--navy) 0%, rgba(8, 19, 40, .82) 60%); } }
+  @media (max-width: 560px) { h1 { font-size: clamp(34px, 12px + 5.9vw, 40px); } .path li { padding: 16px; } .path li:nth-child(2) { margin-left: 8px; } .path li:nth-child(3) { margin-left: 16px; } figcaption { margin-left: 16px; } .cta .btn { flex: 1 1 100%; } }
+</style>
+<script>
+  // 多层视差：data-speed 是图层随滚动移动的比例，背景 0.1 最慢，中景 0.2，文字和路径图跟随页面。
+  // 只在桌面、未开启“减少动态效果”、首屏可见时运行，只改 transform
+  const heroEl = document.querySelector<HTMLElement>('.hero');
+  const layers = [...document.querySelectorAll<HTMLElement>('.hero [data-speed]')];
+  const ok = matchMedia('(min-width: 961px) and (prefers-reduced-motion: no-preference)');
+  let visible = false;
+  let queued = false;
+  const paint = () => {
+    queued = false;
+    for (const el of layers) el.style.transform = ok.matches ? `translate3d(0, ${(scrollY * (1 - Number(el.dataset.speed))).toFixed(1)}px, 0)` : '';
+  };
+  const request = () => { if (visible && !queued) { queued = true; requestAnimationFrame(paint); } };
+  if (heroEl) {
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; heroEl.classList.toggle('live', visible); request(); }).observe(heroEl);
+    addEventListener('scroll', request, { passive: true });
+    ok.addEventListener('change', paint);
+  }
+</script>

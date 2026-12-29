@@ -1,0 +1,37 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqLd, page } from '../lib/site';
+import { phrases } from '../lib/phrase';
+import { getArticles, resolveRelated } from '../lib/articles';
+type Props = {
+  path: string; crumb: string; parent?: { label: string; href: string }; jsonLd?: Record<string, unknown>[];
+  /** 标题下的资料行：[名称, 内容] */
+  facts?: [string, string][];
+  /** 页内目录：[锚点, 文字]；有问答时会自动补上“常见疑问” */
+  toc?: [string, string][];
+  faq?: { q: string; a: string }[];
+  /** 站内关联页面的路径，写错会让构建失败 */
+  related?: string[];
+  sources?: { title: string; url?: string; note?: string; checkedAt?: string }[];
+};
+const { path, crumb, parent, jsonLd = [], facts, toc, faq, related, sources } = Astro.props;
+const meta = page(path);
+const next = related ? resolveRelated(related, await getArticles(), path) : [];
+const nav: [string, string][] = toc ? [...toc, ...(faq ? [['faq', '常见疑问'] as [string, string]] : [])] : [];
+---
+<BaseLayout title={meta.title} description={meta.description} noindex={meta.noindex} crumbs={[...(parent ? [parent] : []), { label: crumb }]} jsonLd={faq ? [...jsonLd, faqLd(faq)] : jsonLd}>
+  <div class="wrap">
+    <div class="page-head">
+      <h1>{phrases(meta.h1).map((s, i) => <>{i > 0 && <wbr />}{s}</>)}</h1>
+      {facts && <dl class="facts">{facts.map(([k, v]) => <div><dt>{k}：</dt><dd>{v}</dd></div>)}</dl>}
+      <slot name="lead" />
+      {nav.length > 0 && <nav class="jump" aria-label="本页目录">{nav.map(([id, text]) => <a class="btn small line" href={`#${id}`}>{text}</a>)}</nav>}
+    </div>
+    <slot />
+    {faq && <section class="section" aria-labelledby="faq"><h2 id="faq">常见疑问</h2><div class="qa"><FaqList items={faq} open /></div></section>}
+    {next.length > 0 && <section class="section" aria-labelledby="next"><h2 id="next">接下来看</h2><ul class="links two">{next.map((r) => <li><a href={r.href}><b>{r.label}</b><span>{r.desc}</span></a></li>)}</ul></section>}
+    {sources && <section class="section" aria-labelledby="src"><h2 id="src">资料来源</h2><ul class="sources">{sources.map((s) => <li>{s.url ? <a href={s.url}>{s.title}</a> : s.title}{s.checkedAt && <>（<span class="nb">{s.checkedAt}</span> 核对）</>}{s.note && `：${s.note}`}</li>)}</ul></section>}
+  </div>
+</BaseLayout>
+<style>.qa { max-width: 860px; margin-top: 16px; }</style>

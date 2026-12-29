@@ -1,0 +1,61 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import { CHECKED, STABLE } from '../../lib/site';
+import { CATEGORY_LABEL, CATEGORY_RULE, PROVIDER_DATE, PROVIDERS, type Category } from '../../lib/providers';
+const n = (s: string) => PROVIDERS.filter((p) => p.compatibility.status === s).length;
+const cats = Object.keys(CATEGORY_LABEL) as Category[];
+---
+<PageLayout path="/methodology/" crumb="核实方法">
+  <div class="prose narrow">
+    <p>每条信息都应该能回答三个问题：从哪里来、什么时候核对的、有没有亲手试过。这一页说明我们怎样标注。</p>
+    <h2 id="software">软件与版本</h2>
+    <ul>
+      <li>版本号、发布日期、文件大小和 SHA-256 由脚本从 GitHub 官方接口读取，最近一次是 <span class="nb">{CHECKED}</span>，稳定版 {STABLE.tag}。</li>
+      <li>安装步骤和系统要求取自 hiddify.com 的官方说明。</li>
+      <li>按钮和报错的中文名称取自 5.9.15 源代码附带的简体中文翻译文件，所以能和你看到的界面对上。</li>
+      <li>官方文档已写入部分 6.x 功能。凡是 5.9.15 没有的，文中会注明从哪个版本开始。</li>
+    </ul>
+    <h2 id="labels">教程的核实状态</h2>
+    <div class="table" tabindex="0" role="region" aria-label="教程核实状态"><table>
+      <thead><tr><th scope="col">标注</th><th scope="col">含义</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">已核对官方资料，未做本站实机测试</th><td>逐条对照官方文档和界面文本，没有在真实设备上完整走一遍</td></tr>
+        <tr><th scope="row">本站实机操作过</th><td>按步骤在标明的系统和版本上做过</td></tr>
+        <tr><th scope="row">待核实</th><td>来源不足，不作为操作依据，也不会发布</td></tr>
+      </tbody>
+    </table></div>
+    <h2 id="compat">机场的 Hiddify 适配状态</h2>
+    <div class="table" tabindex="0" role="region" aria-label="适配状态分级"><table>
+      <thead><tr><th scope="col">状态</th><th scope="col">需要的证据</th><th scope="col" class="num">目前数量</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">已实测</th><td>用真实订阅在标明的设备和版本上测试，导入成功、连接并打开目标网站成功，两项分别记录</td><td class="num">{n('tested')}</td></tr>
+        <tr><th scope="row">文档写明支持</th><td>服务商公开文档点名 Hiddify，保留链接和日期</td><td class="num">{n('documented')}</td></tr>
+        <tr><th scope="row">待核实</th><td>没有以上两类证据</td><td class="num">{n('unknown')}</td></tr>
+        <tr><th scope="row">测试未通过</th><td>按同样方法测试，结果是不能使用</td><td class="num">{n('incompatible')}</td></tr>
+      </tbody>
+    </table></div>
+    <p>“已实测”只说明在所写设备、版本和订阅格式上的结果，不代表长期稳定、速度，或该品牌的全部套餐；“测试未通过”也只针对所写的范围。支持某种协议，或能导入 Clash，都不足以升级为“已实测”。待核实的品牌没有独立介绍页。</p>
+    <h2 id="category">机场按什么分类</h2>
+    <p>一家可以同时属于几类，条件由脚本按资料里的价格、流量、设备规则和“退款”一栏的文字判断：</p>
+    <div class="table" tabindex="0" role="region" aria-label="分类条件"><table>
+      <thead><tr><th scope="col">分类</th><th scope="col">条件</th><th scope="col" class="num">目前数量</th></tr></thead>
+      <tbody>{cats.map((c) => <tr><th scope="row">{CATEGORY_LABEL[c]}</th><td>{CATEGORY_RULE[c]}</td><td class="num">{PROVIDERS.filter((p) => p.categories.includes(c)).length}</td></tr>)}</tbody>
+    </table></div>
+    <p>品牌卡上的“不太适合”一行改写自同一份品牌资料，条目没有增减，资料没有写的会照实注明。它说的是套餐和服务的限制，不是测试结论。</p>
+    <h2 id="price">价格怎样计算</h2>
+    <ul>
+      <li>套餐、价格和优惠码来自站长整理的品牌资料，由站长核实，日期是 {PROVIDER_DATE}。</li>
+      <li>折合每月 = 实付总价 ÷ 周期月数，保留两位小数，并且总是同时写出实付总额。</li>
+      <li>每 GB 成本 = 折合月价 ÷ 每月流量；不限时流量包用总价 ÷ 总流量。</li>
+      <li>限时开放的档位不参与“最低月付”和年付价格的比较与排序；“常规年付”不含每月流量很小的年付小包。</li>
+      <li>优惠码常有“新用户”“指定套餐”之类的限制，所以价格都按原价计算，不折算优惠。</li>
+    </ul>
+    <h2 id="speed">速度说法怎样处理</h2>
+    <p>我们没有测速原始数据，因此不展示速度、延迟或解锁结果，也不打分、不评星。商家资料里与速度有关的说法，只放在品牌卡的展开部分，并标明“商家说明，本站未测”，不用于分类和排序。</p>
+    <h2 id="order">排序</h2>
+    <p>机场总表的默认顺序由本站编排，不代表实测名次。这些品牌都是推广合作，合作关系可能影响先后，所以总表也能改按最低月付、折合月价或流量排序。首页的四组和各分类页按写明的指标排列，数字相同时才沿用默认顺序。</p>
+    <h2 id="fix">更新与更正</h2>
+    <p>文章末尾的“本页修改于”和机场页的“更新”日期，只在正文有实质变化时修改；“核实日期”表示最近一次对照来源的时间。发现错误请看<a href="/contact/">联系与纠错</a>。版本变化对教程的影响记录在<a href="/updates/">版本更新记录</a>。</p>
+  </div>
+</PageLayout>
+<style>.narrow { max-width: 800px; }</style>

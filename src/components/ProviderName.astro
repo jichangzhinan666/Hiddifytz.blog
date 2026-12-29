@@ -1,0 +1,7 @@
+---
+/** 比较表与首页里的品牌名：有品牌页就直达，没有就跳到总表里的卡片；自营品牌必须在名字旁边当场标明 */
+import { RELATION_LABEL, hasDetail, type Provider } from '../lib/providers';
+type Props = { p: Provider };
+const { p } = Astro.props;
+---
+<a href={hasDetail(p) ? `/providers/${p.slug}/` : `/providers/#${p.slug}`}>{p.name}</a>{p.relationship === 'site-owned' && <Fragment>&#32;<span class="badge violet">{RELATION_LABEL['site-owned']}</span></Fragment>}

@@ -1,0 +1,77 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import AffiliateDisclosure from '../../components/AffiliateDisclosure.astro';
+import ProviderName from '../../components/ProviderName.astro';
+import { PROVIDERS, PROVIDER_SOURCES, VERIFIED, beforeHan, providerFacts } from '../../lib/providers';
+import { cheapestMonthly, yuan } from '../../lib/pricing.mjs';
+const list = [...PROVIDERS].sort((a, b) => cheapestMonthly(a)!.priceCny - cheapestMonthly(b)!.priceCny || cheapestMonthly(b)!.trafficGb! - cheapestMonthly(a)!.trafficGb!);
+const router = PROVIDERS.filter((p) => /路由/.test(`${p.deviceRule}${p.systems}`));
+const routerAsk = router.filter((p) => /路由[^；]*咨询/.test(p.deviceRule ?? '')).map((p) => p.name);
+const routerOk = router.filter((p) => !routerAsk.includes(p.name)).map((p) => (/主流软路由/.test(p.systems ?? '') ? `${p.name}（限主流软路由）` : p.name));
+const guarded = PROVIDERS.filter((p) => p.linkRule).length;
+const clients = PROVIDERS.filter((p) => /Clash.*Shadowrocket/.test(p.thirdPartyClients ?? '')).length;
+const capped = PROVIDERS.filter((p) => p.plans.some((x) => /限 \d 台/.test(x.conditions ?? '')));
+const silent = PROVIDERS.filter((p) => !p.concurrencyLimit).map((p) => p.name);
+/** 资料里只有两种说法，压缩成短句；写明可用于哪些软件的另外保留 */
+const access = (s: string | null) => {
+  if (!s) return '未写明';
+  const apps = s.match(/可用于 (.+?)( 等)?$/)?.[1];
+  const how = /第三方客户端/.test(s) ? '购买后联系客服，开通第三方客户端' : /联系客服/.test(s) ? '联系客服索取链接' : s;
+  return apps ? `${how}；写明可用于 ${apps}` : how;
+};
+const faq = [
+  { q: 'Hiddify 会限制设备数量吗？', a: '不会。它没有账号，也不统计你装了几台。限制来自服务商：有的限制同时在线数，有的只给不限时流量包限台数。' },
+  { q: '电脑和手机的节点列表不一样，正常吗？', a: '正常。订阅超过 20 个代理时，每台设备各自测试，只运行最快的 5 个，其余显示“休眠中”，所以两台设备留下的服务器可能不同。' },
+  { q: '旧手机不用了，需要做什么？', a: '先在旧手机的 Hiddify 里删除配置，再卸载应用。要送人或转卖，还应到服务商处重置订阅，让旧链接失效。<a href="/config/subscription/">怎样保管订阅链接</a>' },
+];
+---
+<PageLayout path="/providers/multi-device/" crumb="多设备" parent={{ label: '兼容机场', href: '/providers/' }} facts={providerFacts('/providers/multi-device/')} faq={faq} sources={PROVIDER_SOURCES}
+  toc={[['mean', '“不限设备”没说的事'], ['how', '一条订阅用多台'], ['share', '流量怎么分'], ['table', '各家规则'], ['router', '用路由器']]}
+  related={['/config/subscription/', '/guide/android/', '/guide/windows/', '/providers/high-traffic/']}>
+  <p slot="lead" class="lead">收录的 {PROVIDERS.length} 家，周期套餐都写着不限设备数，所以“限几台”不是主要差别。要看的是三点：{silent.length} 家没有写明能否同时在线，不限时流量包可能限台数，所有设备共用一份流量。</p>
+  <div class="own"><AffiliateDisclosure /></div>
+
+  <section class="section" aria-labelledby="mean"><h2 id="mean">“不限设备”没有告诉你的事</h2>
+    <div class="grid-2">
+      <div><h3>设备数和在线数不是一回事</h3><p>“登录设备”指装过的台数，“同时在线”指同一时刻连接的台数。{beforeHan(silent.join('、'))}只写了不限设备，没有写能否同时在线，付款前要单独问。</p></div>
+      <div><h3>不限时流量包可能限台数</h3><p>{capped.map((p) => `${beforeHan(p.name)}写明“${p.deviceRule}”`).join('；')}。“一次性流量包”就是不限时流量包，一次付款，用完为止。买之前要单独确认，不能套用周期套餐的说法。</p></div>
+      <div><h3>流量是共用的</h3><p>套餐只有一份流量，十台设备一起用就是十个人分。微风网络和飞V 在说明里直接写明了这一点，其他家也应按共用来理解。</p></div>
+      <div><h3>共享范围</h3><p>“不限设备”不等于可以随意分享。{guarded} 家的资料写着“订阅链接请勿外传”；能不能给家人以外的人用，要问客服或看服务条款。分享给陌生人，流量也会很快用光。</p></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="how"><h2 id="how">一条订阅怎样用在多台设备</h2>
+    <ol class="plain">
+      <li>每台设备从<a href="/download/">官方渠道</a>安装 Hiddify。五个平台界面基本一致。</li>
+      <li>服务商给了几种格式的链接时，先看<a href="/config/formats/">订阅格式对照表</a>选一条，所有设备用同一种格式，出了问题才好比较。</li>
+      <li>分别导入同一条订阅。手机可以扫二维码，步骤见<a href="/config/subscription/">订阅导入教程</a>；电视用<a href="/guide/android/#装在电视上">“从手机添加”</a>更省事。</li>
+      <li>逐台连接，再同时连接。单独都正常、一起用就断，说明有在线数限制。</li>
+      <li>给家人的设备只导入，不要把链接留在聊天记录里。换订阅时，每台设备都要重新导入。</li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="share"><h2 id="share">流量怎么分</h2>
+    <div class="table" tabindex="0" role="region" aria-label="多设备流量估算"><table>
+      <thead><tr><th scope="col">使用情况</th><th scope="col" class="num">估算</th><th scope="col">可以从哪一档开始</th></tr></thead>
+      <tbody>
+        <tr><td>一个人，每天看半小时到一小时 1080p</td><td class="num">每月约 35～70 GB</td><td>最低月付档</td></tr>
+        <tr><td>两个人，每人每天一小时 1080p</td><td class="num">每月约 135 GB</td><td>150 GB 左右</td></tr>
+        <tr><td>三四口人加一台电视，全家合计每天看 4～7 小时 1080p</td><td class="num">每月约 270～470 GB</td><td>300～500 GB</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted gap">按 1080p 每小时 2.25 GB 推算，结果偏高，实际通常用得更少。算法见<a href="/providers/high-traffic/#estimate">用量估算</a>。</p>
+  </section>
+
+  <section class="section" aria-labelledby="table"><h2 id="table">各家的设备规则</h2>
+    <p class="lead">按最低月付排列。{clients} 家都写明可以导入 Clash、小火箭（Shadowrocket）等客户端{!VERIFIED && '，但没有提到 Hiddify'}。“写明支持的系统”一栏是服务商自家客户端或说明里写的范围，不代表已在 Hiddify 上测试；其中的 Nextin 是几家服务商给 iPhone 用的另一款客户端，不是 Hiddify。价格是资料里的原价，实付以结算页为准。</p>
+    <div class="table" tabindex="0" role="region" aria-label="设备规则比较"><table>
+      <thead><tr><th scope="col">服务</th><th scope="col">设备数</th><th scope="col">同时在线</th><th scope="col">订阅链接怎么拿</th><th scope="col">写明支持的系统</th><th scope="col" class="num">最低月付</th></tr></thead>
+      <tbody>{list.map((p) => <tr><th scope="row"><ProviderName p={p} /></th><td>{p.deviceRule}</td><td>{p.concurrencyLimit ? '写明不限' : '未写明，需问客服'}</td><td>{access(p.subscriptionAccess)}</td><td>{p.systems}</td><td class="num">{yuan(cheapestMonthly(p)!.priceCny)}</td></tr>)}</tbody>
+    </table></div>
+  </section>
+
+  <section class="section" aria-labelledby="router"><h2 id="router">设备太多，用路由器合适吗</h2>
+    <p class="lead">{beforeHan(routerOk.join('、'))}写明可以用在路由器上{routerAsk.length > 0 && `；${beforeHan(routerAsk.join('、'))}没有写明支持，只说这类设备要先咨询客服`}。在路由器上运行代理，家里所有设备都不用单独设置，但需要能刷第三方系统的路由器和一定的维护能力。Hiddify 手机和电脑应用装不进路由器，对应的是命令行版 <a href="/guide/app-vs-manager/">Hiddify Core</a>。只有三五台设备时，逐台安装更省事。</p>
+  </section>
+</PageLayout>
+<style>.own { margin-top: 24px; } .gap { margin-top: 16px; } .grid-2 p { color: var(--ink-2); margin-top: 8px; }</style>

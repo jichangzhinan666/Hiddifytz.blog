@@ -1,0 +1,185 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ConnectionHero from '../components/ConnectionHero.astro';
+import Picker from '../components/Picker.astro';
+import FaqList from '../components/FaqList.astro';
+import VersionNotice from '../components/VersionNotice.astro';
+import ProviderName from '../components/ProviderName.astro';
+import AffiliateDisclosure from '../components/AffiliateDisclosure.astro';
+import { DEVICES, DEVICES_CHECKED } from '../data/devices';
+import { CONFIG_TYPES } from '../data/pickers';
+import { page, STABLE } from '../lib/site';
+import { PROVIDERS, PROVIDER_DATE, VERIFIED, CATEGORY_LABEL, type Category, type Provider, type Plan } from '../lib/providers';
+import { cheapestMonthly, cheapestYearly, isLimited, maxMonthlyTraffic, perMonthText, yuan } from '../lib/pricing.mjs';
+const meta = page('/');
+
+// 每组只在达到该分类条件的品牌里挑，条件见 CATEGORY_RULE；按写明的指标排，数字相同才沿用默认顺序
+type Row = { p: Provider; plan: Plan };
+const top = (cat: Category, plan: (p: Provider) => Plan | null | undefined, cmp: (a: Row, b: Row) => number) =>
+  PROVIDERS.filter((p) => p.categories.includes(cat)).flatMap((p) => { const x = plan(p); return x ? [{ p, plan: x }] : []; }).sort(cmp).slice(0, 3);
+const cheap = (a: Row, b: Row) => a.plan.priceCny - b.plan.priceCny || b.plan.trafficGb! - a.plan.trafficGb!;
+const cheapest300 = (p: Provider) => p.plans.filter((x) => x.kind === 'cycle' && x.period === 'month' && x.trafficGb! >= 300 && !isLimited(x)).sort((a, b) => a.priceCny - b.priceCny)[0];
+const monthText = ({ plan }: Row) => `${yuan(plan.priceCny)}/月，${plan.trafficGb} GB`;
+const groups: { cat: Category; rule: string; href: string; link: string; rows: Row[]; text: (r: Row) => string }[] = [
+  { cat: 'budget', rule: '最低月付从低到高，同价比流量', href: '/providers/budget/', link: '比较四种付法的成本', rows: top('budget', cheapestMonthly, cheap), text: monthText },
+  { cat: 'high-traffic', rule: '最大月付档的流量从多到少', href: '/providers/high-traffic/', link: '查看 1000 GB 以上套餐', rows: top('high-traffic', maxMonthlyTraffic, (a, b) => b.plan.trafficGb! - a.plan.trafficGb! || a.plan.priceCny - b.plan.priceCny), text: ({ plan }) => `${plan.trafficGb} GB/月，${yuan(plan.priceCny)}/月` },
+  { cat: 'multi-device', rule: '写明不限同时在线，按 300 GB 以上最便宜的月付档排', href: '/providers/multi-device/', link: '核对设备数和在线数', rows: top('multi-device', cheapest300, cheap), text: monthText },
+  { cat: 'long-term', rule: '常规年付总价从低到高，每月不少于 100 GB；“退款”一栏写着未公开、未公布或未见的不列入', href: '/providers/budget/#yearly', link: '比较年付总价与退款条件', rows: top('long-term', (p) => cheapestYearly(p, 100), cheap), text: ({ plan }) => `${perMonthText(plan)}（${yuan(plan.priceCny)}/年），每月 ${plan.trafficGb} GB` },
+];
+const faq = [
+  { q: '本站是 Hiddify 官方中文站吗？', a: '不是。这里是独立运营的中文教程站，与 Hiddify 项目没有隶属或授权关系。官方网站是 <a href="https://hiddify.com/">hiddify.com</a>，源代码在 <a href="https://github.com/hiddify/hiddify-app">GitHub</a>。' },
+  { q: '下载 Hiddify 要付费吗？', a: '不用。软件免费开源，官方也不销售订阅、流量或配置。需要花钱的是服务器，它由你选择的服务商或你自己提供。' },
+  { q: '装好之后为什么还是连不上？', a: '客户端里没有自带付费线路，要先添加订阅或配置。已经添加过的，请到<a href="/troubleshooting/">故障诊断中心</a>按现象排查。' },
+  { q: '买了别家机场，能放进 Hiddify 用吗？', a: '取决于服务商给不给通用订阅。Hiddify 能读取 Clash、V2Ray 链接、sing-box 等格式；如果对方只让用自家客户端登录，就要先向客服索取订阅链接。' },
+  { q: '手机和电脑可以用同一条订阅吗？', a: '软件上没有限制，在每台设备上各导入一次即可。服务商可能限制同时在线设备数，流量通常也是共用的。' },
+  { q: '应该装稳定版还是测试版？', a: `日常使用装稳定版，目前核实到的是 ${STABLE.tag}。6.x 仍是预发布版本，适合愿意遇到问题并反馈的人。` },
+  { q: '为什么机场旁边写着“待核实”？', a: '因为现有资料没有提到 Hiddify，我们也还没有用它们的订阅实测。能读取 Clash 格式不等于每一家都能正常使用，所以没有证据就不标“兼容”。' },
+];
+---
+<BaseLayout title={meta.title} description={meta.description}>
+  <ConnectionHero />
+  <div class="wrap">
+    <section class="section" aria-labelledby="devices">
+      <h2 id="devices">先选你的设备</h2>
+      <p class="lead">五个平台都有官方版本。系统要求来自官方安装说明，<span class="nb">{DEVICES_CHECKED}</span> 核对，对应稳定版 {STABLE.tag}。安装方式是本站的建议；官方首推的，macOS 是 DMG，Linux 是安装命令。</p>
+      <ul class="devices rise">
+        {DEVICES.map((d) => <li>
+          <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d={d.icon} /></svg>
+          <div class="dname"><h3>{d.name}</h3><p>{d.requirement}</p></div>
+          <p class="dpick">{d.pick}</p>
+          <div class="dlinks"><a class="btn small line" href={d.guide}>安装教程<span class="sr">（{d.name}）</span></a><a class="btn small" href={`/download/#${d.id}`}>官方下载<span class="sr">（{d.name}）</span></a></div>
+        </li>)}
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="journey">
+      <h2 id="journey">第一次使用，按这个顺序来</h2>
+      <ol class="journey rise">
+        <li><h3>获取正版客户端</h3><p>只从应用商店或官方 GitHub 下载。GitHub 下载的文件，装之前先核对校验值。</p><a class="go" href="/download/">按设备找下载入口</a></li>
+        <li><h3>准备一份配置</h3><p>订阅链接、单节点、文件都可以。软件本身不带付费线路。</p><a class="go" href="/config/">我手里的是哪种</a></li>
+        <li><h3>导入 Hiddify</h3><p>复制链接，点 +，再点“剪贴板”。出现配置卡片就是成功。</p><a class="go" href="/config/subscription/">四种导入方法</a></li>
+        <li><h3>验证连接</h3><p>按钮显示“已连接”，有延迟数字，并且目标网站能打开。</p><a class="go" href="/guide/start/#怎样才算真的连上了">四个判断标准</a></li>
+      </ol>
+      <p class="more"><a class="go" href="/guide/">查看全部教程</a></p>
+    </section>
+
+    <section class="section" aria-labelledby="config">
+      <h2 id="config">你手里有什么？</h2>
+      <p class="lead">不同材料的导入入口不一样。选一项，直接去对应的教程；想把各种做法放在一起看，去<a href="/config/">配置中心</a>。</p>
+      <div class="rise gap"><Picker name="home-config" legend="我现在有的是" options={CONFIG_TYPES} brief /></div>
+    </section>
+
+    <section class="section split" aria-labelledby="parts">
+      <div>
+        <h2 id="parts">App、Manager、Core <span class="nb">别装错</span></h2>
+        <p class="lead">三个名字里都有 Hiddify，用途完全不同。只想连接网络，装 App 就够了。</p>
+        <p class="more"><a class="go" href="/guide/app-vs-manager/">按任务判断需要哪一个</a></p>
+      </div>
+      <div class="table rise" tabindex="0" role="region" aria-label="App、Manager、Core 对照"><table>
+        <thead><tr><th scope="col">名称</th><th scope="col">是什么</th><th scope="col">装在哪里</th><th scope="col">给谁用</th><th scope="col">典型任务</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Hiddify App</th><td>客户端</td><td>手机、平板、电脑</td><td>想连接网络的人</td><td>导入订阅、选择服务器、连接</td></tr>
+          <tr><th scope="row">Hiddify Manager</th><td>服务器管理面板</td><td>租来的服务器</td><td>想自己搭建服务的人</td><td>部署协议、管理用户、生成订阅</td></tr>
+          <tr><th scope="row">Hiddify Core</th><td>App 背后的连接引擎</td><td>服务器、路由器</td><td>会用命令行的人</td><td>在没有桌面的设备上单独运行</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="section" aria-labelledby="formats">
+      <h2 id="formats">订阅格式和连接方式</h2>
+      <p class="lead">格式决定客户端能不能读懂文件，协议决定能不能和服务器通信，两样都对上才能用。客户端支持某种格式，不代表每一家服务商都兼容。</p>
+      <div class="table rise" tabindex="0" role="region" aria-label="订阅格式对照"><table>
+        <thead><tr><th scope="col">你看到的名称</th><th scope="col">Hiddify 5.9.15</th><th scope="col">怎么导入</th><th scope="col">留意</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Hiddify 或 sing-box 订阅</th><td>支持</td><td>剪贴板、手动、文件</td><td>与 Hiddify 核心同源，有就优先选它</td></tr>
+          <tr><th scope="row">V2Ray / 通用 / Base64 订阅</th><td>支持</td><td>剪贴板、手动</td><td>兼容面最广，没有上面那种时选它</td></tr>
+          <tr><th scope="row">Clash / mihomo 订阅</th><td>支持</td><td>剪贴板、手动、文件</td><td>节点可读，分流改由 Hiddify 处理</td></tr>
+          <tr><th scope="row">vless、vmess、trojan、ss、hysteria2、tuic 链接</th><td>支持</td><td>剪贴板</td><td>单节点，不会自动更新</td></tr>
+          <tr><th scope="row">WireGuard .conf</th><td>支持</td><td>文件</td><td>通常没有更新地址</td></tr>
+          <tr><th scope="row">OpenVPN .ovpn</th><td>支持，写在 5.9.15 的发布说明里</td><td>文件</td><td>应用版本更旧时，先更新再导入</td></tr>
+        </tbody>
+      </table></div>
+      <p class="more"><a class="go" href="/config/formats/">服务商给了好几条链接，该选哪条</a></p>
+      <p class="gap">连接模式是另一回事，它决定哪些程序经过 Hiddify。默认的 <strong>VPN</strong> 接管全部程序；电脑版还能改成<strong>设置系统代理</strong>，只管浏览器这类程序（Mac 的 App Store 版没有这一项）；<strong>仅代理服务</strong>要自己把程序指向本机端口。<a href="/config/routing/">几种模式怎么选</a></p>
+    </section>
+
+    <section class="section" aria-labelledby="trouble">
+      <h2 id="trouble">遇到问题，从现象开始查</h2>
+      <ul class="trouble rise">
+        <li><a href="/troubleshooting/import-failed/"><b>订阅导入失败</b><span>无效的 URL、未找到订阅、提供商拒绝</span></a></li>
+        <li><a href="/troubleshooting/connected-no-internet/"><b>已连接但打不开网页</b><span>服务器失效、模式不对、软件冲突</span></a></li>
+        <li><a href="/troubleshooting/#start-failed"><b>点连接就报错</b><span>缺少权限、另一个 VPN 正在运行</span></a></li>
+        <li><a href="/troubleshooting/#update"><b>订阅更新异常</b><span>节点突然全部失效、更新后数量变少</span></a></li>
+        <li><a href="/troubleshooting/#app-data"><b>配置丢失</b><span>重装、降级后数据打不开</span></a></li>
+        <li><a href="/troubleshooting/#slow"><b>连接很慢</b><span>分清服务器、线路和本地网络</span></a></li>
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="providers">
+      <h2 id="providers">需要订阅服务时，再来比较机场</h2>
+      <p class="lead">“机场”是中文用户对付费订阅服务的俗称。下面的价格来自站长整理的品牌资料，{PROVIDER_DATE.split(' 至 ').map((d, i) => <>{i > 0 && ' 至 '}<span class="nb">{d}</span></>)} 核对，实付以结算页为准；这些服务对 Hiddify 的适配{VERIFIED ? <strong>有 {VERIFIED} 家已核实，其余待核实</strong> : <strong>都还没有实测</strong>}，购买前请先向客服确认能否提供第三方订阅。</p>
+      <div class="grid-2 rise">
+        {groups.map((g) => <div class="card group">
+          <h3>{CATEGORY_LABEL[g.cat]}</h3><p class="muted">{g.rule}</p>
+          <ul>{g.rows.map((r) => <li><span class="who"><ProviderName p={r.p} /></span><span>{g.text(r)}</span></li>)}</ul>
+          <a class="go" href={g.href}>{g.link}</a>
+        </div>)}
+      </div>
+      <div class="gap stack"><AffiliateDisclosure /><p><a class="btn line" href="/providers/">查看全部 {PROVIDERS.length} 家资料与筛选</a></p></div>
+    </section>
+
+    <section class="section split" aria-labelledby="updates">
+      <div>
+        <h2 id="updates">版本动态</h2>
+        <p class="lead">这里只列 5.9.15 发布说明里会影响日常操作的三项，本站教程已按这一版编写。</p>
+        <p class="more"><a class="go" href="/updates/">查看版本记录与教程适配状态</a></p>
+      </div>
+      <div>
+        <VersionNotice />
+        <ul class="changes">
+          <li><b>电脑版默认改为 VPN 模式</b><span>第一次连接会要求管理员授权，也可以改选系统代理。Mac 的 App Store 版直接使用 VPN 模式，不要管理员授权，也不能改成系统代理。<a href="/guide/windows/#第一次连接vpn-模式还是系统代理">Windows 怎么选</a></span></li>
+          <li><b>可以读取 OpenVPN 配置</b><span>支持 .ovpn 文件和 ovpn:// 链接。<a href="/config/formats/">格式对照表</a></span></li>
+          <li><b>订阅下载失败会说明原因</b><span>报错写明停在哪里、可以做什么。<a href="/troubleshooting/import-failed/">报错对照</a></span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section narrow" aria-labelledby="faq">
+      <h2 id="faq">常见问题</h2>
+      <div class="gap"><FaqList items={faq} /></div>
+      <p class="more"><a class="go" href="/faq/">更多问题与解答</a></p>
+    </section>
+  </div>
+</BaseLayout>
+<style>
+  .gap { margin-top: 24px; }
+  p.gap { max-width: 80ch; margin-top: 16px; }
+  .more { margin-top: 8px; }
+  .devices { list-style: none; padding: 0; margin-top: 24px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-l); }
+  .devices li { display: grid; grid-template-columns: 34px minmax(0, 1.2fr) minmax(0, 1.2fr) auto; gap: 8px 24px; align-items: center; padding: 16px 24px; }
+  .devices li + li { border-top: 1px solid var(--line); }
+  .devices svg { color: var(--blue); }
+  .dname p, .dpick { color: var(--ink-2); font-size: 16px; }
+  .dlinks { display: flex; gap: 8px; }
+  .journey { list-style: none; counter-reset: s; padding: 0; margin-top: 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+  .journey li { counter-increment: s; border-top: 2px solid var(--ink); padding-top: 16px; }
+  .journey h3::before { content: counter(s) ". "; color: var(--blue); }
+  .journey p { color: var(--ink-2); margin-top: 8px; font-size: 16px; }
+  .trouble { list-style: none; padding: 0; margin-top: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .trouble a { display: block; height: 100%; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; color: var(--ink); }
+  .trouble a:hover { border-color: var(--blue); }
+  .trouble b { display: block; font-size: 18px; }
+  .trouble span { color: var(--ink-2); font-size: 16px; }
+  .group ul { list-style: none; padding: 0; margin: 12px 0 8px; }
+  .group li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; padding: 4px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .who { display: flex; align-items: center; gap: 8px; }
+  .who :global(a) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+  .changes { list-style: none; padding: 0; margin-top: 8px; }
+  .changes li { padding: 16px 0; }
+  .changes li + li { border-top: 1px solid var(--line); }
+  .changes b { display: block; }
+  .changes span { color: var(--ink-2); }
+  .narrow { max-width: 860px; }
+  @media (max-width: 960px) { .journey, .trouble { grid-template-columns: repeat(2, minmax(0, 1fr)); } .devices li { grid-template-columns: 34px minmax(0, 1fr); } .dpick, .dlinks { grid-column: 2; } }
+  @media (max-width: 560px) { .journey, .trouble { grid-template-columns: minmax(0, 1fr); } .devices li { padding: 16px; gap: 8px 12px; } .dlinks .btn { flex: 1; } }
+</style>

@@ -1,0 +1,33 @@
+---
+import Logo from './Logo.astro';
+import { NAV, SITE } from '../lib/site';
+const here = Astro.url.pathname;
+const current = (href: string) => (href === here ? 'page' : href !== '/' && here.startsWith(href) ? 'true' : undefined);
+---
+<header class="site-header dark">
+  <div class="wrap">
+    <a class="brand" href="/"><Logo />{SITE.name}</a>
+    <nav class="nav" aria-label="主导航">
+      {NAV.map((n) => <a href={n.href} aria-current={current(n.href)}>{n.label}</a>)}
+    </nav>
+    <a class="head-search" href="/search/" aria-label="站内搜索">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4.5 4.5"></path></svg>
+    </a>
+    <a class="btn small head-cta" href="/download/">下载 <span class="opt">Hiddify</span></a>
+    <details class="menu">
+      <summary>菜单</summary>
+      <nav class="menu-panel" aria-label="移动端导航">
+        {NAV.map((n) => <a href={n.href} aria-current={current(n.href)}>{n.label}</a>)}
+        <a href="/search/" aria-current={current('/search/')}>站内搜索</a>
+      </nav>
+    </details>
+  </div>
+</header>
+<script>
+  // 菜单本身由 <details> 实现；这里只补充 Esc 与点击外部关闭
+  const menu = document.querySelector<HTMLDetailsElement>('.menu');
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary')?.focus(); }
+  });
+  document.addEventListener('click', (e) => { if (menu?.open && !menu.contains(e.target as Node)) menu.open = false; });
+</script>

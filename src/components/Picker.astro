@@ -1,0 +1,23 @@
+---
+/** 单选决策组件：HTML 单选框 + CSS :has 切换答案，可用“重新选择”清空。brief 为真时用简短版本（首页） */
+type Panel = { title: string; html: string };
+type Opt = Panel & { id: string; label: string; brief?: Panel };
+type Props = { name: string; legend: string; options: Opt[]; level?: 2 | 3; brief?: boolean };
+const { name, legend, options, level = 3, brief = false } = Astro.props;
+const H = level === 2 ? 'h2' as const : 'h3' as const;
+const panel = (o: Opt): Panel => (brief && o.brief) || o;
+const css = options.map((o) => `.picker:has(#${name}-${o.id}:checked) .panel[data-for="${name}-${o.id}"]`).join(',') + '{display:block}';
+---
+<style is:inline set:html={css}></style>
+<form class="picker" aria-label={legend}>
+  <fieldset>
+    <legend>{legend}</legend>
+    <div class="opts">
+      {options.map((o) => <label><input type="radio" name={name} id={`${name}-${o.id}`} value={o.id} />{o.label}</label>)}
+    </div>
+  </fieldset>
+  <div aria-live="polite">
+    {options.map((o) => <div class="panel" data-for={`${name}-${o.id}`}><H>{panel(o).title}</H><Fragment set:html={panel(o).html} /></div>)}
+  </div>
+  <button class="reset" type="reset">重新选择</button>
+</form>

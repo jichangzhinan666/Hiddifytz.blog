@@ -1,0 +1,27 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import { SITE } from '../../lib/site';
+import { OWNED } from '../../lib/providers';
+/** 屏幕很窄时只在 @ 后面换行 */
+const [user, host] = SITE.contactEmail?.split('@') ?? [];
+---
+<PageLayout path="/contact/" crumb="联系与纠错">
+  <div class="prose narrow">
+    <p>先看问题属于哪一类，找对人处理得最快。</p>
+    <div class="table" tabindex="0" role="region" aria-label="联系对象"><table>
+      <thead><tr><th scope="col">问题</th><th scope="col">找谁，怎么找</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Hiddify 软件报错、闪退、功能建议</th><td>Hiddify 项目：应用内“关于 → 报告问题”（手机上“关于”在“设置”里），或 <a href="https://github.com/hiddify/hiddify-app/issues">GitHub Issues</a>（公开，任何人可见）</td></tr>
+        <tr><th scope="row">订阅失效、流量、续费、退款</th><td>卖给你订阅的服务商：用对方的工单或在线客服</td></tr>
+        {OWNED.map((p) => <tr><th scope="row">{p.name}的订单与售后</th><td>{p.name}客服：{p.support}。它由本站站长经营，但订单只在它自己的网站处理，发到本站没有用</td></tr>)}
+        <tr><th scope="row">本站文字错误、链接失效、数据过期</th><td>本站：{SITE.contactEmail ? <a href={`mailto:${SITE.contactEmail}`}>{user}@<wbr />{host}</a> : '公开联系方式尚未设置，设置后会写在这里'}</td></tr>
+      </tbody>
+    </table></div>
+    <h2>反馈前准备这些</h2>
+    <ul><li>页面地址，以及你认为有误的那句话。</li><li>正确信息的来源，最好是官方页面。</li><li>设备、系统和 Hiddify 版本（与操作步骤有关时）。</li></ul>
+    <h2>不要发送</h2>
+    <p>订阅链接、二维码、账号密码、订单号和完整日志都不要发给我们，本站用不上这些内容，也无法代你处理订单。</p>
+    <p>还没排查过的问题，可以先看<a href="/troubleshooting/">故障诊断中心</a>和<a href="/faq/">常见问题</a>。</p>
+  </div>
+</PageLayout>
+<style>.narrow { max-width: 800px; }</style>

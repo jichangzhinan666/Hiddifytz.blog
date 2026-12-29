@@ -1,0 +1,30 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import { SITE, page } from '../../lib/site';
+---
+<PageLayout path="/privacy/" crumb="隐私说明">
+  <div class="prose narrow">
+    <p>你可以在不提供任何个人信息的情况下阅读本站全部内容。本页最近修改于 <span class="nb">{page('/privacy/').updated}</span>。</p>
+    <h2>本站不收集的内容</h2>
+    <ul>
+      <li>没有注册、登录、评论和付款功能。</li>
+      <li>没有接入第三方统计、广告或社交插件，也不设置 Cookie，不写入浏览器本地存储。</li>
+      <li>没有让你提交订阅链接、二维码或配置文件的地方。</li>
+    </ul>
+    <h2>在浏览器里完成的功能</h2>
+    <p>站内搜索会下载一份全站索引，然后在你的浏览器里查找，输入的词不会发送出去。机场筛选、配置选择和故障选择同样只在本地运行，关闭页面即消失。</p>
+    <h2>托管服务的日志</h2>
+    <p>网站托管在 Cloudflare。和大多数网站一样，托管服务商在提供访问和防护时，可能处理 IP 地址、浏览器类型、访问时间等技术信息，具体见 <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare 隐私政策</a>。</p>
+    <h2>外部链接</h2>
+    <p>点击应用商店、GitHub 或机场链接后，会离开本站并适用对方的规则。标有“推广”的链接带有推广参数，对方可以由此知道访问来自本站。</p>
+    {SITE.contactEmail && <Fragment>
+      <h2>给本站发邮件</h2>
+      <p>你写信给 {SITE.contactEmail} 时，我们会看到你的邮箱地址和邮件内容，邮件由邮箱服务商传送和保存。请不要在信里写订阅链接、二维码、账号密码和订单号。</p>
+    </Fragment>}
+    <h2>保护你自己的订阅</h2>
+    <p>订阅链接和二维码等同于密码。不要粘贴到本站搜索框或任何网站，也不要在反馈截图里露出来。保管方法见<a href="/config/subscription/">订阅导入教程</a>。</p>
+    <h2>变更</h2>
+    <p>如果以后接入统计工具或增加会处理个人信息的功能，会先更新本页，写明用途和处理方。相关问题见<a href="/contact/">联系与纠错</a>。</p>
+  </div>
+</PageLayout>
+<style>.narrow { max-width: 760px; }</style>

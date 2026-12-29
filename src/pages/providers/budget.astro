@@ -1,0 +1,112 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import AffiliateDisclosure from '../../components/AffiliateDisclosure.astro';
+import ProviderName from '../../components/ProviderName.astro';
+import { PROVIDERS, PROVIDER_DATE, PROVIDER_SOURCES, REFUND_WARNING, VERIFIED, afterHan, beforeHan, providerFacts, refundText, type Plan, type Provider } from '../../lib/providers';
+import { cheapestMonthly, cheapestYearly, isLimited, oneTime, perGb, perMonthText, refreshLabel, splitNote, yuan } from '../../lib/pricing.mjs';
+type Row = { p: Provider; x: Plan };
+const rows = (f: (p: Provider) => Plan | null | undefined): Row[] => PROVIDERS.flatMap((p) => { const x = f(p); return x ? [{ p, x }] : []; });
+const byPrice = (a: Row, b: Row) => a.x.priceCny - b.x.priceCny || b.x.trafficGb! - a.x.trafficGb!;
+const monthly = rows((p) => cheapestMonthly(p)).sort(byPrice);
+const mini: Row[] = PROVIDERS.flatMap((p) => p.plans.filter((x) => x.kind === 'annual-mini').map((x) => ({ p, x }))).sort(byPrice);
+const yearly = rows((p) => cheapestYearly(p, 100)).sort(byPrice);
+const packs = rows((p) => (oneTime(p) as Plan[]).filter((x) => x.trafficGb).sort((a, b) => a.priceCny - b.priceCny)[0]).sort(byPrice);
+const price = (list: Row[]) => `${yuan(list[0].x.priceCny)}～${yuan(list.at(-1)!.x.priceCny)}`;
+const gb = (list: Row[]) => `每月 ${Math.min(...list.map((r) => r.x.trafficGb!))}～${Math.max(...list.map((r) => r.x.trafficGb!))} GB`;
+const highest = (period: string) => yuan(Math.max(...PROVIDERS.flatMap((p) => p.plans.filter((x) => x.kind === 'cycle' && x.period === period && !isLimited(x)).map((x) => x.priceCny))));
+const having = (period: string) => PROVIDERS.filter((p) => p.plans.some((x) => x.kind === 'cycle' && x.period === period && !isLimited(x))).length;
+/** 线路按档位区分（资料写成“初阶：…；高阶：…”）、最低档又不是专线的，在表下说明 */
+const relay = PROVIDERS.flatMap((p) => {
+  const tiers = (p.lineType ?? '').split('；').map((s) => s.split('：')).filter((t) => t.length === 2);
+  const up = tiers.find(([, line]) => line.includes('专线'));
+  const from = up && p.plans.filter((x) => x.kind === 'cycle' && x.period === 'month' && x.name.startsWith(up[0])).sort((a, b) => a.priceCny - b.priceCny)[0];
+  return from && tiers[0][1].includes('中转') ? [`${beforeHan(p.name)}的${tiers[0][0]}档走${tiers[0][1]}线路，不是专线；它的 ${up[1]}从 ${yuan(from.priceCny)}/月的${up[0]}档起。`] : [];
+});
+/** 年付小包和最低月付档线路不同：品牌的线路说明点到了这个套餐，或套餐写的专线类型不在品牌的线路说明里 */
+const otherLine = mini.filter(({ p, x }) => x.name.split('·').some((w) => p.lineType?.includes(w)) || (x.conditions?.match(/IEPL|IPLC/g) ?? []).some((k) => !p.lineType?.includes(k)))
+  .map(({ p, x }) => (mini.filter((r) => r.p === p).length > 1 ? `${p.name}（${x.name}）` : p.name)).join('、');
+const yearlyNotes = [...yearly.filter(({ p, x }) => splitNote(p, x)).map(({ p, x }) => `年付通常比分几次付便宜，${beforeHan(p.name)}${x.name}是例外：${splitNote(p, x)}。`), ...relay];
+/** 价格核对的那一年才成立的品牌数，提醒读者先别一次付一年 */
+const year = PROVIDER_DATE.slice(0, 4);
+const young = PROVIDERS.filter((p) => p.founded?.startsWith(year)).length;
+const terms = (x: Plan) => [x.conditions, x.renewalPolicy].filter(Boolean).join('；') || '—';
+const lo = monthly[0];
+const miniLo = mini[0];
+const packBest = [...packs].sort((a, b) => perGb(a.x)! - perGb(b.x)!)[0];
+const faq = [
+  { q: '折合每月最低的，就是最便宜的吗？', a: '不一定。折合每月是把一次付清的总额除以月数，用满整个周期才成立。中途不用了，实际成本会高得多，所以先看实付总额。' },
+  { q: '为什么没有列出用优惠码之后的价格？', a: '优惠码常有“新用户”“指定套餐”之类的限制，不是人人都能用，所以表里一律写原价。每家的优惠码和适用范围写在<a href="/providers/#list">各家资料</a>里，能不能用、便宜多少，以结算页为准。' },
+  { q: '每月几十 GB 够用吗？', a: '聊天、查资料、看网页一般够。看视频消耗快得多：1080p 按每小时约 2.25 GB 算，45 GB 只能看 20 小时左右。<a href="/providers/high-traffic/#estimate">用量估算方法</a>' },
+];
+---
+<PageLayout path="/providers/budget/" crumb="低预算" parent={{ label: '兼容机场', href: '/providers/' }} facts={providerFacts('/providers/budget/')} faq={faq} sources={PROVIDER_SOURCES}
+  toc={[['which', '四种付法'], ['monthly', '最低月付'], ['annual', '年付小包'], ['yearly', '常规年付'], ['packs', '不限时流量包'], ['trap', '低价的条件']]}
+  related={['/config/formats/', '/config/subscription/', '/config/free-profiles/', '/providers/high-traffic/']}>
+  <p slot="lead" class="lead">短答案：想先试，买月付，最低 {yuan(lo.x.priceCny)}（{lo.p.name}，{lo.x.trafficGb} GB）。用量很小又确定长期用，年付小包更省，最低{perMonthText(miniLo.x)}（{yuan(miniLo.x.priceCny)}/年，一次付清）。{VERIFIED ? `${VERIFIED} 家已有 Hiddify 适配证据，其余还待核实` : '这些服务对 Hiddify 的适配都还待核实'}，<strong>第一次不要直接买年付</strong>。</p>
+  <div class="own"><AffiliateDisclosure /></div>
+
+  <section class="section" aria-labelledby="which"><h2 id="which">四种付法适合不同的人</h2>
+    <p class="lead">月付和常规年付只统计每家最便宜的一档。流量更大的档位贵得多，月付最高 {highest('month')}，常规年付最高 {highest('year')}，见<a href="/providers/#list">各家资料</a>。</p>
+    <div class="table" tabindex="0" role="region" aria-label="四种付款方式"><table>
+      <thead><tr><th scope="col">付法</th><th scope="col">一次要付</th><th scope="col">流量</th><th scope="col">适合</th><th scope="col">风险</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">月付</th><td>{price(monthly)}</td><td>{gb(monthly)}</td><td>第一次购买、想随时更换</td><td>每 GB 成本较高，剩余流量一般不结转</td></tr>
+        <tr><th scope="row">年付小包</th><td>{price(mini)}</td><td>{gb(mini)}</td><td>聊天、网页、查资料，用量稳定</td><td>一次付一年，中途不满意不一定能退</td></tr>
+        <tr><th scope="row">常规年付</th><td>{price(yearly)}</td><td>{gb(yearly)}</td><td>已经用月付跑满一个月，确定要长期用</td><td>一次付得更多，服务中途变差也难换</td></tr>
+        <tr><th scope="row">不限时流量包</th><td>{yuan(packs[0].x.priceCny)} 起</td><td>总量固定，用完为止</td><td>几个月才用一次的备用线路</td><td>单价最高，服务停运则作废</td></tr>
+      </tbody>
+    </table></div>
+    <p class="gap">另外还有季付（{having('quarter')} 家有）和半年付（{having('half-year')} 家有），折合每月大多在月付和年付之间。月付用着满意、又不想一次付一年，可以先看这两种，价格在<a href="/providers/#list">各家资料</a>的套餐表里。</p>
+  </section>
+
+  <section class="section" aria-labelledby="monthly"><h2 id="monthly">最低月付</h2>
+    <p class="lead">只算随时能买的常规月付档，限时开放的特价档不计入。价格相同的，流量多的排前面。</p>
+    <div class="table" tabindex="0" role="region" aria-label="最低月付比较"><table>
+      <thead><tr><th scope="col">服务</th><th scope="col">套餐</th><th scope="col" class="num">月付</th><th scope="col" class="num">每月流量</th><th scope="col" class="num">每 GB</th><th scope="col">流量刷新</th><th scope="col">退款</th></tr></thead>
+      <tbody>{monthly.map(({ p, x }) => <tr><th scope="row"><ProviderName p={p} /></th><td>{x.name}</td><td class="num">{yuan(x.priceCny)}</td><td class="num">{x.trafficGb} GB</td><td class="num">约 ¥{perGb(x)}</td><td>{refreshLabel(x)}</td><td>{refundText(p)}</td></tr>)}</tbody>
+    </table></div>
+    {relay.map((n) => <p class="gap">{n}</p>)}
+  </section>
+
+  <section class="section" aria-labelledby="annual"><h2 id="annual">年付小包：折月价好看，先看总价</h2>
+    <p class="lead">折合每月 = 年付总价 ÷ 12。它只是方便比较，付款时要一次付清括号里的实付金额。“IEPL / IPLC 专线”指不走普通公网出口的跨境线路，类型是商家自己说的，本站无法核实，见<a href="/glossary/#iepl">术语库</a>。</p>
+    <div class="table" tabindex="0" role="region" aria-label="年付小包比较"><table>
+      <thead><tr><th scope="col">服务</th><th scope="col">套餐</th><th scope="col" class="num">折合每月（实付总额）</th><th scope="col" class="num">每月流量</th><th scope="col" class="num">每 GB</th><th scope="col">流量刷新</th><th scope="col">条件与续费</th></tr></thead>
+      <tbody>{mini.map(({ p, x }) => <tr><th scope="row"><ProviderName p={p} /></th><td>{x.name}</td><td class="num">{perMonthText(x)}（{yuan(x.priceCny)}/年）</td><td class="num">{x.trafficGb} GB</td><td class="num">约 ¥{perGb(x)}</td><td>{refreshLabel(x)}</td><td>{terms(x)}</td></tr>)}</tbody>
+    </table></div>
+    <ul class="plain gap">
+      <li>付一年之前，先看<a href="/providers/#list">各家资料</a>里的“成立时间”：{PROVIDERS.length} 家里有 {young} 家是 {year} 年成立的，运营时间还短。再用月付跑满一个月，确认订阅能导入 Hiddify、晚高峰能用、客服会回复。这几件事没确认，再便宜的年付也不划算。</li>
+      {otherLine && <li>{beforeHan(otherLine)}的年付小包，线路和最低月付档不是同一种。月付好用，不代表年付小包也一样，下单前先问客服。</li>}
+      <li>{REFUND_WARNING}。</li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="yearly"><h2 id="yearly">常规年付：看总价，也看退款和客服</h2>
+    <p class="lead">每家取最便宜的一档，每月不少于 100 GB，不含年付小包和限时档，按实付总价从低到高排列。</p>
+    <div class="table" tabindex="0" role="region" aria-label="常规年付比较"><table>
+      <thead><tr><th scope="col">服务</th><th scope="col">套餐</th><th scope="col" class="num">折合每月（实付总额）</th><th scope="col" class="num">每月流量</th><th scope="col">流量刷新</th><th scope="col">退款</th><th scope="col">客服</th></tr></thead>
+      <tbody>{yearly.map(({ p, x }) => <tr><th scope="row"><ProviderName p={p} /></th><td>{x.name}</td><td class="num">{perMonthText(x)}（{yuan(x.priceCny)}/年）</td><td class="num">{x.trafficGb} GB</td><td>{refreshLabel(x)}</td><td>{refundText(p)}</td><td>{p.support ?? '未写明'}</td></tr>)}</tbody>
+    </table></div>
+    {yearlyNotes.map((n) => <p class="gap">{n}</p>)}
+  </section>
+
+  <section class="section" aria-labelledby="packs"><h2 id="packs">不限时流量包：入门档</h2>
+    <p class="lead">一次付款，流量不重置，也没有到期日，用完为止。入门档里每 GB 最低的是{afterHan(packBest.p.name)}，约 ¥{perGb(packBest.x)}。</p>
+    <div class="table" tabindex="0" role="region" aria-label="不限时流量包比较"><table>
+      <thead><tr><th scope="col">服务</th><th scope="col">套餐</th><th scope="col" class="num">一次性实付</th><th scope="col" class="num">总流量</th><th scope="col" class="num">每 GB</th><th scope="col">条件与续费</th></tr></thead>
+      <tbody>{packs.map(({ p, x }) => <tr><th scope="row"><ProviderName p={p} /></th><td>{x.name}</td><td class="num">{yuan(x.priceCny)}</td><td class="num">{x.trafficGb} GB</td><td class="num">约 ¥{perGb(x)}</td><td>{terms(x)}</td></tr>)}</tbody>
+    </table></div>
+    <p class="gap">{REFUND_WARNING}。</p>
+  </section>
+
+  <section class="section" aria-labelledby="trap"><h2 id="trap">低价套餐常见的使用条件</h2>
+    <ul class="plain">
+      <li>优惠码常常只对常规周期套餐有效，年付小包和不限时流量包多半被排除，适用范围写在<a href="/providers/#list">各家资料</a>里。</li>
+      <li>“限时开放”的特价档可能已经下架，以结算页能看到的为准。</li>
+      <li>年付小包也是每月一份流量，当月没用完一般不会累积到下个月。</li>
+      <li>每月只用几次的话，Hiddify 的<a href="/config/free-profiles/">免费配置</a>也许已经够用。</li>
+    </ul>
+    <p class="muted gap">表中都是资料里的原价，付款金额以结算页为准。换算方法见<a href="/methodology/#price">资料核实方法</a>。</p>
+  </section>
+</PageLayout>
+<style>.own { margin-top: 24px; } .gap { margin-top: 16px; max-width: 74ch; }</style>

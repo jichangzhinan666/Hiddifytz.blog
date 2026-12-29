@@ -1,0 +1,117 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Picker from '../../components/Picker.astro';
+import { TROUBLE_STAGES } from '../../data/pickers';
+import { hubFacts } from '../../lib/site';
+const sources = [
+  { title: '官方故障排查', url: 'https://hiddify.com/app/Troubleshooting-in-Hiddify-app/', checkedAt: '2026-12-27', note: '权限、冲突与重置的处理办法' },
+  { title: 'v5.9.15 简体中文界面文本', url: 'https://github.com/hiddify/hiddify-app/blob/v5.9.15/assets/translations/zh-CN.i18n.json', checkedAt: '2026-12-27', note: '本页提示和按钮的原文' },
+  { title: '官方使用说明', url: 'https://hiddify.com/app/How-to-use-Hiddify-app/', checkedAt: '2026-12-27', note: '更新、测试延迟与切换服务器' },
+  { title: '官方“链”功能说明', url: 'https://hiddify.com/app/Chain-Extra-security-and-Proxy-unblocker/', checkedAt: '2026-12-29', note: '“代理解锁器”适合什么情况，怎样打开' },
+  { title: '官方设置说明', url: 'https://hiddify.com/app/Settings-of-Hiddify-app/', checkedAt: '2026-12-27', note: '“内存限制”什么时候打开；该页按 6.1 编写' },
+  { title: '官方配置编辑说明', url: 'https://hiddify.com/app/Import-export-settings-and-edit-profile/', checkedAt: '2026-12-27', note: '怎样分享配置，“导出”包含哪些内容' },
+];
+---
+<PageLayout path="/troubleshooting/" crumb="故障排查" facts={hubFacts} sources={sources}
+  toc={[['errors', '按界面提示查'], ['start-failed', '点连接就失败'], ['update', '订阅更新异常'], ['slow', '连接很慢'], ['drop', '经常断开'], ['app-data', '打不开、闪退'], ['report', '怎样求助']]}>
+  <p slot="lead" class="lead">先判断卡在哪一步，再动设置。每次只改一项，改完马上测试，没有效果就改回去。</p>
+  <div class="gap"><Picker level={2} name="stage" legend="现在是哪种情况" options={TROUBLE_STAGES} /></div>
+
+  <div class="cols">
+    <div class="body prose">
+      <h2 id="errors">按界面提示查</h2>
+      <div class="table" tabindex="0" role="region" aria-label="界面提示对照"><table>
+        <thead><tr><th scope="col">提示</th><th scope="col">意思</th><th scope="col">先做什么</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">无法连接</th><td>Hiddify 没能启动，和服务器无关</td><td>点“错误详情”，见<a href="#start-failed">下文</a></td></tr>
+          <tr><th scope="row">额外安全（或解锁器）正在连接… / 无法连接</th><td>已经启动，卡在你另外打开的那一层，和权限无关</td><td>等一分钟左右；还不行，到主页“快速设置”把它改成“关闭”再试</td></tr>
+          <tr><th scope="row">正在寻找自由…</th><td>已经启动，还没有服务器回应</td><td>等一会儿；一直不变就更新配置，再换一个网络</td></tr>
+          <tr><th scope="row">连接失败 / 所有代理均无响应</th><td>已经启动，但所有服务器都没有回应</td><td>更新配置，再换一个网络</td></tr>
+          <tr><th scope="row">无响应 / 所选代理无响应</th><td>当前这台服务器没有回应测试</td><td>点大按钮下方的“切换到最快”；没有这个按钮，就在代理列表里换一台</td></tr>
+          <tr><th scope="row">Not secure（红色标记，5.9.15 里还是英文）</th><td>这台服务器没有真正加密，或者不检查证书，途经的网络能看到你访问了哪些网站</td><td>换一台没有这个标记的；每台都有，就向服务商要带 TLS 或 Reality 的节点</td></tr>
+          <tr><th scope="row">连接超时</th><td>应用下载数据时，对方服务器太久没有回应</td><td>重试一次，不行就换一个网络</td></tr>
+          <tr><th scope="row">缺少权限</th><td>电脑没有得到管理员授权</td><td>重新连接并允许，见<a href="#start-failed">下文</a></td></tr>
+          <tr><th scope="row">缺少 VPN 权限</th><td>手机拒绝了 VPN 请求</td><td>重新连接，点“确定”或“允许”</td></tr>
+          <tr><th scope="row">另一个 VPN 正在运行</th><td>别的软件占用了 VPN</td><td>断开并退出那个软件</td></tr>
+          <tr><th scope="row">无效的 URL</th><td>粘贴的不是网址</td><td><a href="/troubleshooting/import-failed/">检查链接</a></td></tr>
+          <tr><th scope="row">未找到订阅</th><td>链接已失效或不完整</td><td>先核对链接是否复制完整，再到服务商处取新链接</td></tr>
+          <tr><th scope="row">配置无效</th><td>内容读不懂</td><td>换一种订阅格式，<a href="/troubleshooting/import-failed/#配置无效怎么继续查">逐步检查</a></td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="start-failed">点连接就失败</h2>
+      <p>先看大按钮上的字。写着“连接失败”，说明 Hiddify 已经启动，只是所有服务器都没有回应：点配置卡片上的更新按钮，再换一个网络。写着“无法连接”，才是启动出了问题：点“错误详情”，提示“另一个 VPN 正在运行”就先退出那个软件，提示缺少权限就按下面的平台处理。一直停在“连接中…”，点一次按钮取消，再重新连接；还是不动，点配置卡片上的更新按钮，再换一个网络，仍不行就联系服务商。</p>
+      <h3>Windows</h3>
+      <ol><li>再点一次连接，在用户账户控制窗口点“是”。</li><li>仍提示缺少权限，从托盘图标完全退出，右键 Hiddify 选“以管理员身份运行”。</li><li>暂时拿不到管理员权限，到“设置 → 入站 → 服务模式”改为“设置系统代理”。</li></ol>
+      <h3>macOS 与 Linux</h3>
+      <ol><li>重新连接，在弹出的窗口输入登录密码。</li><li>macOS 没有弹窗，或仍提示缺少权限，先到“设置 → 入站 → 服务模式”改用“设置系统代理”，它不需要授权（App Store 版没有这一项，重新连接并按系统提示允许 VPN 即可）。DMG 和 PKG 版一定要用 VPN 模式的话，按<a href="/guide/macos/#常见问题的处理顺序">macOS 教程</a>以管理员身份打开。</li><li>Linux 没有弹窗，先从应用菜单（不要从终端）重新打开再连接。还不行，deb 包按<a href="/guide/linux/#vpn-模式的授权">Linux 指南</a>手动安装后台服务，rpm 包改用“设置系统代理”。</li></ol>
+      <h3>手机</h3>
+      <ol><li>提示缺少 VPN 权限，重新连接并同意。</li><li>工作手机可能被单位禁止使用 VPN，需要问管理员。</li><li>iPhone 停在“连接中”，按<a href="/guide/ios/#一直停在连接中">iOS 指南</a>里的顺序处理。</li></ol>
+      <h3>自己搭建的服务器</h3>
+      <p>服务器本身正常，只是在你的网络里被封锁时，可以打开主页底部的“快速设置”，把“代理解锁器”改成 Psiphon 或 WARP（第一次选要先同意对方的条款），再连接。它只对个人服务器有用，不适合公共代理，速度会慢一点，也不能和“额外安全”同时打开。</p>
+      <p><strong>复验：</strong>按钮显示“已连接”，这一阶段就算解决。</p>
+
+      <h2 id="update">订阅更新异常</h2>
+      <ul>
+        <li><strong>节点突然全部失效：</strong>点配置卡片上的更新按钮。服务商更换服务器后，旧列表里的地址会全部失联。</li>
+        <li><strong>更新报错：</strong>先登录用户中心看到期日和剩余流量，再按<a href="/troubleshooting/import-failed/">报错对照表</a>查。</li>
+        <li><strong>更新后节点变少：</strong>超过 20 个节点时，应用默认只运行最快的 5 个，其余标为“休眠中”列在下方，要一起数；收起来了就点“显示 N 个休眠代理”。总数仍然少，可能是服务商调整了线路，或返回了另一种格式，和用户中心核对后再问客服。</li>
+        <li><strong>从文件导入的配置不更新：</strong>这是正常的，文件里没有更新地址，需要重新导入。</li>
+      </ul>
+      <p><strong>复验：</strong>更新后测试延迟，至少有一个服务器出现数字。</p>
+
+      <h2 id="slow">连接很慢</h2>
+      <ol>
+        <li>断开 Hiddify，用同一个网站或测速工具测一下本地网络。本地就慢，换代理没有用。</li>
+        <li>重新连接，点大按钮下方的代理卡片打开代理列表，再点右下角的闪电按钮测试延迟，换一个离你较近、延迟更低的服务器。</li>
+        <li>确认“设置 → 路由 → 地区”正确。国内网站也变慢，可能是地区选错，流量被绕到了境外。</li>
+        <li>打开主页底部的“快速设置”，把“额外安全”和“代理解锁器”都设成“关闭”再试，它们会多加一层转发。没开过就跳过这一步。</li>
+        <li>只有晚上慢，可能是线路高峰拥挤。可以换其他地区的服务器试试，长期如此要和服务商沟通。</li>
+      </ol>
+      <p>延迟低不等于下载快。想比较下载速度，用代理页右下角闪电上方的“测速”按钮，它会消耗套餐流量，不要频繁使用。</p>
+      <p><strong>复验：</strong>在同一时段打开同一个网站，和调整前比较。没有变化，就把刚才的改动还原，再试下一项。</p>
+
+      <h2 id="drop">经常断开</h2>
+      <ol>
+        <li>Android 先打开“设置 → 通用 → 关闭电池优化”，再到系统设置允许自启动。</li>
+        <li>iPhone 没有电池优化这一项。确认配置能稳定连接后，可以打开“设置 → 通用 → 始终开启 VPN”，断开后由系统自动重连，注意事项见<a href="/guide/ios/#希望断线后自动恢复">iOS 指南</a>。</li>
+        <li>电脑从休眠恢复后断开，重新连接一次；每次都这样，更新到稳定版再观察。另外确认没有第二个代理软件在运行。</li>
+        <li>只在某一个 Wi-Fi 下断开，换手机流量对比。</li>
+        <li>多台设备同时用时频繁互相挤下线，查看套餐是否限制在线设备数。</li>
+      </ol>
+      <p><strong>复验：</strong>锁屏或闲置十分钟，回来后仍是已连接。</p>
+
+      <h2 id="app-data">应用打不开、闪退、配置丢失</h2>
+      <ul>
+        <li><strong>macOS 提示已损坏或无法验证：</strong>按<a href="/guide/macos/#用-dmg-安装">macOS 教程</a>核对校验值后处理。</li>
+        <li><strong>Windows 提示缺少 MSVCP140.dll：</strong>安装微软官方的 <a href="https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist">Visual C++ Redistributable（x64）</a>，装好后重开 Hiddify。</li>
+        <li><strong>应用自己关闭、反复闪退：</strong>打开“设置 → 通用 → 内存限制”，再断开重连（iPhone 和 iPad 没有这一项）。它默认是关的，打开后如果连接变慢，就关回去。下次启动时提示“Hiddify 上次崩溃了”，可以按提示发送报告：Telegram 和邮件是私密的，GitHub 是公开的。</li>
+        <li><strong>提示“已保存的数据来自更新的版本”：</strong>说明装回了旧版。想保留原来的配置，就装回之前那个较新的版本（从 6.x 测试版换回来的，要装 6.x）。想继续用现在这个版本，先确认还能从服务商拿到订阅链接，再点“清除数据”，应用会尽量把订阅加回来。</li>
+        <li><strong>提示“无法打开已保存的数据”：</strong>数据文件损坏了。同样先确认能拿到订阅链接，再点“清除数据”，应用会尽量把订阅加回来，设置会保留。</li>
+        <li><strong>重装后订阅没了：</strong>别的设备上还有这条配置，就点它旁边的三个点 → “分享”取出来；没有，就到服务商用户中心重新取链接。“设置”右上角菜单里的“导出”只备份选项，不包含订阅。</li>
+      </ul>
+      <p>重装前先存好订阅链接，这比任何修复步骤都重要。应用还能打开，就在主页点配置卡片，点配置旁的三个点 → “分享”，复制“订阅链接”；打不开，先确认还能从服务商那里取到。</p>
+      <p><strong>复验：</strong>应用能正常打开，主页有配置卡片，点连接后显示“已连接”。</p>
+
+      <h2 id="report">求助时怎么说</h2>
+      <p>写清五件事：设备和系统版本、Hiddify 版本、使用 Wi-Fi 还是流量、界面上的原话、已经试过什么。软件本身的问题走应用内“关于 → 报告问题”（手机上“关于”在“设置”里），选 Telegram 或邮件发送是私密的，选 GitHub 则是公开的；订阅、流量和退款找卖给你订阅的服务商。</p>
+      <blockquote><p>不要公开发送订阅链接、二维码或完整日志。原始日志可能包含服务器地址。需要提供时，只发给服务商本人或使用应用内的私密反馈。</p></blockquote>
+    </div>
+    <aside class="aside">
+      <h2>专题排查</h2>
+      <ul class="links">
+        <li><a href="/troubleshooting/import-failed/"><b>订阅添加失败如何检查</b><span>17 条中文报错逐条对照</span></a></li>
+        <li><a href="/troubleshooting/connected-no-internet/"><b>已连接但网络不通</b><span>五步定位到服务器、模式或规则</span></a></li>
+        <li><a href="/config/routing/"><b>路由和连接模式</b><span>改乱规则后怎样恢复</span></a></li>
+      </ul>
+    </aside>
+  </div>
+</PageLayout>
+<style>
+  .gap { margin-top: 24px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 800px) minmax(0, 320px); gap: 64px; justify-content: space-between; align-items: start; }
+  .aside { position: sticky; top: 100px; margin-top: 48px; }
+  .aside h2 { font-size: 20px; margin-bottom: 16px; }
+  .prose { margin-top: 0; }
+  @media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 0; } .aside { position: static; } }
+</style>

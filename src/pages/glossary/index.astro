@@ -1,0 +1,29 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import { GLOSSARY } from '../../data/glossary';
+import { hubFacts } from '../../lib/site';
+const sources = [
+  { title: 'v5.9.15 简体中文界面文本', url: 'https://github.com/hiddify/hiddify-app/blob/v5.9.15/assets/translations/zh-CN.i18n.json', checkedAt: '2026-12-27', note: '界面上的叫法' },
+  { title: '官方 Core 指南', url: 'https://hiddify.com/core/', checkedAt: '2026-12-27', note: 'Hiddify 能识别的协议和格式' },
+  { title: '官方 DNS 与 TLS 技巧说明', url: 'https://hiddify.com/app/DNS-and-TLS-tricks-in-Hiddify-app/', checkedAt: '2026-12-27', note: 'DNS 与分片' },
+];
+---
+<PageLayout path="/glossary/" crumb="术语库" facts={hubFacts} sources={sources} toc={GLOSSARY.map((g, i) => [`g${i + 1}`, g.title])}>
+  <p slot="lead" class="lead">教程里看不懂的词，在这里查。每个词只讲和使用有关的部分。</p>
+  {GLOSSARY.map((g, i) => <section class="section" aria-labelledby={`g${i + 1}`}>
+    <h2 id={`g${i + 1}`}>{g.title}</h2>
+    <dl class="terms">{g.items.map((t) => <div id={t.id}><dt>{t.term}{t.alias && <span>{t.alias.join('、')}</span>}</dt><dd set:html={t.text} /></div>)}</dl>
+  </section>)}
+  <p class="end">想知道哪些协议和格式能导入，看<a href="/config/formats/">订阅格式对照表</a>。</p>
+</PageLayout>
+<style>
+  .section { padding-top: 48px; }
+  .terms { margin-top: 16px; border-top: 1px solid var(--line); }
+  .terms div { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 4px 32px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .terms div:target { background: #edf3ff; box-shadow: 0 0 0 12px #edf3ff; }
+  .terms dt { font-weight: 700; }
+  .terms dt span { display: block; font-weight: 400; font-size: 15px; color: var(--ink-2); }
+  .terms dd { max-width: 70ch; }
+  .end { margin-top: 48px; }
+  @media (max-width: 720px) { .terms div { grid-template-columns: minmax(0, 1fr); } }
+</style>

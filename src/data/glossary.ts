@@ -1,0 +1,60 @@
+export type Term = { id: string; term: string; alias?: string[]; text: string };
+export const GLOSSARY: { title: string; items: Term[] }[] = [
+  {
+    title: '订阅与服务',
+    items: [
+      { id: 'profile', term: '配置 / 配置文件', alias: ['Profile'], text: '告诉客户端连哪台服务器、用什么协议的一份信息。Hiddify 主页顶部的卡片就是一个配置文件。' },
+      { id: 'subscription', term: '订阅', alias: ['Subscription', '订阅链接'], text: '一条网址，客户端从那里下载一组服务器，并定期更新。它相当于密码，不能公开。' },
+      { id: 'node', term: '节点', alias: ['Node', '服务器'], text: '订阅里的一台服务器或一条线路。Hiddify 界面里称为“代理”。' },
+      { id: 'lowest', term: 'lowest / balance', alias: ['最低延迟', '均衡'], text: '代理列表最上面的两项，不是服务器。选 lowest，会自动用延迟最低的那台；balance 是 5.9.15 的默认值，新连接轮流走不同的服务器，所以网站看到的 IP 会变。' },
+      { id: 'airport', term: '机场', alias: ['Airport'], text: '中文用户对付费订阅服务的俗称。名称来自早期客户端的纸飞机图标，与航空无关。' },
+      { id: 'multiplier', term: '倍率', text: '某些节点按倍数计算流量。用 2 倍率的节点下载 1 GB，套餐会扣 2 GB。' },
+      { id: 'iepl', term: 'IEPL / IPLC', alias: ['专线'], text: '跨境专线的两种类型，流量不走普通公网出口。商家宣传的专线类型外人很难核实，应视为商家说明。' },
+      { id: 'native-ip', term: '原生 IP', text: '归属地登记与机房所在地一致的 IP。部分流媒体或平台对它限制较少，但不保证一定可用。' },
+      { id: 'reset', term: '流量重置', text: '套餐流量恢复满额的时间点。有的按自然月，有的按购买日，有的每 30 天，未用完的部分通常不结转。' },
+    ],
+  },
+  {
+    title: '连接方式',
+    items: [
+      { id: 'proxy', term: '代理', alias: ['Proxy'], text: '替你访问网站的中间服务器。请求先发给它，再由它转发，网站看到的是它的地址。在 Hiddify 的界面里，“代理”也指列表中的一台台服务器，和“节点”是同一个意思。' },
+      { id: 'vpn', term: 'VPN', text: '原意是虚拟专用网络，在设备和服务器之间建立一条加密通道；中文里也常用来泛指各种联网工具。Hiddify 能借用系统的 VPN 接口接管全部程序，但它本身不提供服务器。' },
+      { id: 'tun', term: 'VPN 模式 / TUN', alias: ['TUN'], text: '客户端创建一块虚拟网卡，设备上所有程序的流量都会经过它。电脑上需要授权一次管理员权限（Linux 的 AppImage 每次启动都要，Mac 的 App Store 版不需要）。' },
+      { id: 'system-proxy', term: '系统代理', alias: ['System proxy'], text: '操作系统里的一项设置，告诉浏览器等程序把流量交给代理。不理会这项设置的程序不受影响。' },
+      { id: 'mixed-port', term: '仅代理服务 / 代理端口', alias: ['12334', '混合端口', 'Mixed port'], text: '只在本机开一个端口，由你手动让某个程序使用。界面里写作“代理端口(SOCKS5/4、HTTP)”，默认是 12334，VPN 模式下默认关闭。从 Clash 过来的人常叫它“混合端口”。' },
+      { id: 'routing', term: '分流 / 路由', alias: ['Routing'], text: '按规则决定每个连接走代理、直连还是拦截。见<a href="/config/routing/">路由和连接模式</a>。' },
+      { id: 'latency', term: '延迟', alias: ['Ping', 'Delay'], text: '数据往返一次的时间，单位毫秒。越低反应越快，但它不等于下载速度。' },
+      { id: 'dns', term: 'DNS', text: '把域名翻译成 IP 地址的服务。解析出错时会出现“能连上但打不开网页”。' },
+      { id: 'warp', term: 'WARP', text: 'Cloudflare 提供的免费网络服务。Hiddify 可以把它当作免费配置，也可以叠加在代理之上。' },
+      { id: 'psiphon', term: 'Psiphon', alias: ['赛风'], text: '一个公共的翻越封锁工具。Hiddify 的免费配置里可以使用它。' },
+      { id: 'tls-fragment', term: 'TLS 分片', alias: ['Fragment'], text: '把连接开头的数据拆成小块发送，用来应对部分网络的识别。服务商没有要求时不用打开。' },
+    ],
+  },
+  {
+    title: '协议与格式',
+    items: [
+      { id: 'vless', term: 'VLESS', text: '轻量的代理协议，本身不加密，通常与 TLS 或 Reality 搭配使用。' },
+      { id: 'reality', term: 'Reality', text: 'VLESS 常用的一种传输安全方式，连接看起来像在访问一个普通网站。' },
+      { id: 'vmess', term: 'VMess', text: '较早的 V2Ray 协议，自带加密，对设备时间准确度有要求。' },
+      { id: 'trojan', term: 'Trojan', text: '把代理流量包装成普通 HTTPS 连接的协议。' },
+      { id: 'shadowsocks', term: 'Shadowsocks', alias: ['SS', '影梭'], text: '历史较久的加密代理协议，链接以 ss:// 开头。它与 SSR（ssr://）不是同一种。' },
+      { id: 'hysteria2', term: 'Hysteria2', alias: ['HY2'], text: '基于 QUIC（UDP）的协议，在丢包较多的线路上通常更有优势。限制 UDP 的网络里可能连不上。' },
+      { id: 'tuic', term: 'TUIC', text: '另一种基于 QUIC 的代理协议，同样依赖 UDP。' },
+      { id: 'wireguard', term: 'WireGuard', text: '一种现代 VPN 协议，配置文件扩展名通常是 .conf。' },
+      { id: 'openvpn', term: 'OpenVPN', text: '使用多年的 VPN 协议，配置文件扩展名是 .ovpn。Hiddify 5.9.15 可以导入。' },
+      { id: 'clash', term: 'Clash / mihomo', alias: ['Clash Meta'], text: '一类代理内核和客户端的统称，配置使用 YAML 格式。mihomo 是仍在维护的内核。' },
+      { id: 'sing-box', term: 'sing-box', alias: ['singbox'], text: '通用代理平台，配置使用 JSON 格式。Hiddify 的核心基于它的一个分支。' },
+      { id: 'xray', term: 'Xray', alias: ['V2Ray'], text: '由 V2Ray 发展而来的代理内核。“V2Ray 订阅”通常指一组分享链接，而不是内核本身。' },
+      { id: 'base64', term: 'Base64', text: '一种把文字编码成字母和数字的方法。它不是加密，任何人都能还原。' },
+    ],
+  },
+  {
+    title: '安装与校验',
+    items: [
+      { id: 'apk', term: 'APK', text: 'Android 的安装包。通用版适用于所有处理器，arm64 版更小，适合近几年的手机。' },
+      { id: 'sha256', term: 'SHA-256', alias: ['sha256', '校验值', '哈希'], text: '根据文件内容算出的一串“指纹”。和官方公布的值一致，说明文件没有被改动。' },
+      { id: 'smartscreen', term: 'SmartScreen', text: 'Windows 对不常见程序的提示。它不等于发现病毒，但应该先核对来源再继续。' },
+      { id: 'pre-release', term: '预发布版', alias: ['Pre-release', 'Beta', '测试版'], text: '开发者用来征集反馈的版本，可能不稳定。普通用户选稳定版。' },
+    ],
+  },
+];

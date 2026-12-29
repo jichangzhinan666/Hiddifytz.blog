@@ -1,0 +1,43 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import { getArticles, pathOf } from '../../lib/articles';
+import { hubFacts } from '../../lib/site';
+const all = (await getArticles()).filter((a) => a.data.section === 'guide');
+const by = (ids: string[]) => ids.map((id) => all.find((a) => a.id === `guide/${id}`)!);
+const devices = by(['windows', 'macos', 'android', 'ios', 'linux']);
+const compare = by(['app-vs-manager', 'hiddify-vs-clash']);
+const start = by(['start'])[0];
+---
+<PageLayout path="/guide/" crumb="教程" facts={hubFacts}>
+  <p slot="lead" class="lead">没用过就从新手入门开始，它带你从准备、安装走到确认连通，安装的具体步骤在自己设备那一篇里。已经知道流程的，直接看自己设备那一篇，里面写了安装包怎么选、系统会弹什么提示。</p>
+  <a class="startcard card" href={pathOf(start)}><b>{start.data.h1}</b><span>{start.data.description}</span></a>
+  <section class="section" aria-labelledby="dev"><h2 id="dev">按设备查</h2>
+    <ul class="links two">{devices.map((a) => <li><a href={pathOf(a)}><b>{a.data.h1}</b><span>{a.data.description}</span></a></li>)}</ul>
+  </section>
+  <section class="section" aria-labelledby="task"><h2 id="task">按任务查</h2>
+    <div class="table" tabindex="0" role="region" aria-label="任务与教程对照"><table>
+      <thead><tr><th scope="col">我想…</th><th scope="col">看这里</th><th scope="col">做完应该看到</th></tr></thead>
+      <tbody>
+        <tr><td>找到正版安装包</td><td><a href="/download/">下载中心</a></td><td>文件校验值与官方一致</td></tr>
+        <tr><td>把订阅放进去</td><td><a href="/config/subscription/">订阅导入教程</a></td><td>主页出现配置卡片</td></tr>
+        <tr><td>确认真的连上了</td><td><a href="/guide/start/#怎样才算真的连上了">四个判断标准</a></td><td>境外 IP 查询显示服务器所在地</td></tr>
+        <tr><td>让国内网站或某个应用直连</td><td><a href="/config/routing/">路由和连接模式</a></td><td>该网站恢复正常速度</td></tr>
+        <tr><td>更新、切换或清理配置</td><td><a href="/config/subscription/#导入之后常用的操作">导入之后常用的操作</a></td><td>服务器列表是最新的，用不到的配置已删除</td></tr>
+        <tr><td>先免费试试</td><td><a href="/config/free-profiles/">免费配置的使用边界</a></td><td>知道它适合什么场合</td></tr>
+        <tr><td>解决报错</td><td><a href="/troubleshooting/">故障诊断中心</a></td><td>找到对应现象的步骤</td></tr>
+        <tr><td>查常见疑问</td><td><a href="/faq/">常见问题解答</a></td><td>费用、安全、换设备和卸载都有答案</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="section" aria-labelledby="cmp"><h2 id="cmp">还在犹豫装哪个</h2>
+    <ul class="links two">{compare.map((a) => <li><a href={pathOf(a)}><b>{a.data.h1}</b><span>{a.data.description}</span></a></li>)}</ul>
+  </section>
+  <p class="muted end">教程依据官方文档与 5.9.15 的中文界面文本编写，核实状态写在每篇顶部，方法见<a href="/methodology/">资料核实方法</a>。</p>
+</PageLayout>
+<style>
+  .startcard { display: block; margin-top: 24px; text-decoration: none; color: var(--ink); border-color: #b9ccf3; box-shadow: var(--shadow); }
+  .startcard b { display: block; font-size: 22px; color: var(--blue-d); }
+  .startcard span { color: var(--ink-2); }
+  .startcard:hover { border-color: var(--blue); }
+  .end { margin-top: 48px; }
+</style>
