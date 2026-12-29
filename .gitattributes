@@ -1,0 +1,2 @@
+# 文本文件一律用 LF 换行，否则在 Windows 上重新克隆后内容检查会误报
+* text=auto eol=lf
